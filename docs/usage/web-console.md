@@ -95,11 +95,10 @@ python boss_firefox.py --login
 最简命令（全用默认值）：
 
 ```
-# 已废弃（P2 起 match_report.py 移除）：
-#   lakejob collect --keywords "AI项目经理" --city "武汉"  # 采集+补齐JD
-#   lakejob batch match-report                            # 出简历-JD匹配报告
 # 当前 CLI 默认：关键词 `AI项目经理`、城市 `武汉`、每组合 60 条 →
 # 实际入库 60 条
+lakejob collect "AI项目经理" --city 武汉
+lakejob batch match-report
 ```
 
 默认配置：关键词 `AI项目经理`、城市 `武汉`、每组合 `--count` 60 条（CLI 无全局封顶参数）→ 实际采 60 条。
@@ -107,7 +106,7 @@ python boss_firefox.py --login
 带参数的完整命令：
 
 ```
-lakejob collect --keywords "项目经理,AI产品经理,FDE" --city "武汉,深圳,广州"
+lakejob collect "项目经理,AI产品经理,FDE" --city "武汉,深圳,广州"
 ```
 
 采集数量规则：**每个「城市×关键词」组合各采 `--count` 条**（默认 60），CLI 无全局封顶参数——组合越多总条数越多。上面例子 = 9 个组合 × 60 = 540 条，全部入库。
@@ -143,8 +142,8 @@ lakejob batch market-report --keywords "AI项目经理"
 `--search-kw` 可以显式指定分析方向（默认就等于 `--keywords` 的第一个）：
 
 ```
-lakejob batch match-report --keywords "AI项目经理" --search-kw "项目经理"   # 用宽词方向分析(纳入 AI 的 JD)
-lakejob batch match-report --keywords "AI项目经理" --search-kw none         # 关隔离, 分析全库
+lakejob batch match-report --search-kw "项目经理"   # 用宽词方向分析(纳入 AI 的 JD)
+lakejob batch match-report --search-kw none         # 关隔离, 分析全库
 ```
 
 采集时的写入是自动的（CLI 采集、Web 控制台搜索、页面扫描都会带 kw），不用手工干预。
@@ -197,7 +196,7 @@ lakejob batch market-report --keywords "FDE"           # 单 kw 一份报告(推
 lakejob batch match-report                                  # 库里已有数据，直接重新出报告（不采集）
 lakejob batch match-report --keyword-only                  # 零成本模式：不调 AI，纯关键词分析
 # --refresh 已迁移到 lakejob collect 重采：先 collect 再 batch；CLI 不再支持原地 refresh
-lakejob collect --keywords "项目经理" --city 武汉 --include-non-tech  # 想看全部才加(默认已只留软件 PM)
+lakejob batch market-report --keywords "项目经理" --city 武汉 --include-non-tech  # 想看全部才加(默认已只留软件 PM)
 lakejob batch match-report --only-new                      # 只看本次入库的（默认近 60 分钟），复盘单次采集
 lakejob batch match-report --only-new --new-since-minutes 30  # 自定义时间窗口
 ```

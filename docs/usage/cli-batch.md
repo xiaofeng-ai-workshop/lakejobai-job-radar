@@ -35,8 +35,8 @@ lakejob collect "AI 测试" --city 武汉 --no-details
 # 一次跑多个 kw（逗号分隔）
 lakejob collect "FDE,AI 测试" --city 武汉
 
-# 指定城市 + 福利筛选
-lakejob collect "AI Agent" --city 广州 --welfare "双休,五险一金"
+# 指定条数（默认 60）
+lakejob collect "AI Agent" --city 广州 --count 30
 ```
 
 **`lakejob collect` 整批计 1 次浏览器操作**——与 `search` 单批计 1 次口径一致。
@@ -64,14 +64,20 @@ lakejob batch market-report --keywords FDE --city 武汉 --search-kw none
 ### 简历匹配报告（有简历：匹配度排序 + 关键词缺口）
 
 ```bash
-# 单 JD 匹配报告
-lakejob batch match-report --job-url <job_url>
+# 整批匹配报告（默认读 settings 表中的简历）
+lakejob batch match-report
 
-# 整批匹配报告（库中所有该 search_kw 的岗位）
-lakejob batch match-report --keywords AI 测试 --city 武汉
+# 只看单个 search_kw 方向（单 kw 隔离）
+lakejob batch match-report --search-kw "AI 测试"
+
+# 不隔离 search_kw，看全库
+lakejob batch match-report --search-kw none
 
 # 零成本模式（不调 AI，纯关键词覆盖分析）
-lakejob batch market-report --keywords FDE --city 武汉 --keyword-only
+lakejob batch match-report --keyword-only
+
+# 只看最近 30 分钟内入库的岗位
+lakejob batch match-report --only-new --new-since-minutes 30
 ```
 
 ### 报告输出
@@ -90,7 +96,7 @@ lakejob batch market-report --keywords FDE --city 武汉 --keyword-only
 | 单 kw 隔离 | 一份报告只分析自己那个 kw 的岗位，避免方向互相污染 |
 | 宽词 ⊃ 窄词 | 跑 `项目经理` 会自动纳入 `AI项目经理`；反向不成立 |
 | 软件向过滤 | 默认开启，CLI 只暴露 `--include-non-tech` 一个关闭开关 |
-| AI 降级 | 未配 AI Key 时自动降级为关键词覆盖；可显式 `--keyword-only` |
+| AI 降级 | 未配 AI Key 时 `batch match-report` 自动降级为关键词覆盖；可显式 `--keyword-only` |
 | 缓存 | LLM 打分缓存于 `.boss_profile/match_cache.json`，简历变更后自动失效 |
 
 ---
