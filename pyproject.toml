@@ -24,7 +24,7 @@ dependencies = [
 dev = ["ruff", "pytest"]
 
 [project.scripts]
-lakejob = "lakejob_cli.cli:main"
+lakejob = "cli.cli:main"
 
 [tool.ruff]
 line-length = 120

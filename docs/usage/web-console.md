@@ -12,15 +12,15 @@
 | 能力 | Web 控制台（浏览器点选操作） | 命令行脚本 |
 |------|:--:|:--:|
 | 指定城市+岗位搜索 | ✅ | ✅ |
-| 批量采集 JD 全文入库 | —（只存卡片信息） | ✅ match_report.py |
-| 简历-JD 匹配度排序报告 | — | ✅ match_report.py |
-| 关键词缺口分析（简历该补什么词） | — | ✅ match_report.py |
+| 批量采集 JD 全文入库 | —（只存卡片信息） | ✅ `lakejob collect` |
+| 简历-JD 匹配度排序报告 | — | ✅ `lakejob batch match-report` |
+| 关键词缺口分析（简历该补什么词） | — | ✅ `lakejob batch match-report --keyword-only` |
 | 一键批量投递 + 每日上限 | ✅ | ✅ |
 | AI 分析单个岗位 / 简历优化建议 | ✅ | 部分 |
 | 聊天接管 / AI 自动回复 / 交换微信 | ✅ | 部分 |
 | 面试刷题（interview 子模块） | — | ✅ |
 
-**简单说**：想看报告、分析匹配度 → 用命令行 `match_report.py`；想日常投递、聊 HR → 用 Web 控制台。两者共用同一份登录态和数据库，可以混着用。
+**简单说**：想看报告、分析匹配度 → 用 `lakejob batch market-report` / `lakejob batch match-report`；想日常投递、聊 HR → 用 Web 控制台。两者共用同一份登录态和数据库，可以混着用。
 
 ### AI Key 对各功能的影响（先看这个）
 
@@ -85,7 +85,9 @@ python boss_firefox.py --login
 把你的简历存成一个 txt 文件（纯文本即可，技能、项目经历写清楚），然后导入：
 
 ```
-python match_report.py --resume-file 我的简历.txt
+# 简历通过 Web 设置页或 settings 表导入（CLI 当前不支持单文件指定；旧 --resume-file 已迁移）
+# 等价操作：Web 控制台「设置」页 → 「简历摘要」填入后保存
+# 或者：直接修改 .boss_profile/boss_state.db 的 settings 表 resume_summary 字段
 ```
 
 **第 2 步：指定城市 + 岗位，开始采集和分析**
@@ -93,7 +95,11 @@ python match_report.py --resume-file 我的简历.txt
 最简命令（全用默认值）：
 
 ```
-python match_report.py
+# 已废弃（P2 起 match_report.py 移除）：
+#   lakejob collect --keywords "AI项目经理" --city "武汉"  # 采集+补齐JD
+#   lakejob batch match-report                            # 出简历-JD匹配报告
+# 当前 CLI 默认：关键词 `AI项目经理`、城市 `武汉`、每组合 20 条 →
+# 实际入库 20 条
 ```
 
 默认配置：关键词 `AI项目经理`、城市 `武汉`、每组合 20 条、全局封顶 50 条 → 实际采 20 条。
@@ -101,7 +107,7 @@ python match_report.py
 带参数的完整命令：
 
 ```
-python match_report.py --keywords "项目经理,AI产品经理,FDE" --city "武汉,深圳,广州"
+lakejob collect --keywords "项目经理,AI产品经理,FDE" --city "武汉,深圳,广州"
 ```
 
 采集数量规则：**每个「城市×关键词」组合各采 `--per-query` 条**，但全局累计到 `--max-total` 就停。上面例子 = 9 个组合 × 20 = 180 条 → 但 50 条封顶，跑满 50 停。
@@ -115,10 +121,10 @@ python match_report.py --keywords "项目经理,AI产品经理,FDE" --city "武�
 **推荐做法：一次跑一个 kw，出一份报告。**
 
 ```
-python match_report.py --report-only --market --keywords "FDE"
-python match_report.py --report-only --market --keywords "AI测试"
-python match_report.py --report-only --market --keywords "项目经理"
-python match_report.py --report-only --market --keywords "AI项目经理"
+lakejob batch market-report --keywords "FDE"
+lakejob batch market-report --keywords "AI测试"
+lakejob batch market-report --keywords "项目经理"
+lakejob batch market-report --keywords "AI项目经理"
 ```
 
 #### 宽词包含窄词（方向性，不可反向）
@@ -137,8 +143,8 @@ python match_report.py --report-only --market --keywords "AI项目经理"
 `--search-kw` 可以显式指定分析方向（默认就等于 `--keywords` 的第一个）：
 
 ```
-python match_report.py --report-only --keywords "AI项目经理" --search-kw "项目经理"   # 用宽词方向分析(纳入 AI 的 JD)
-python match_report.py --report-only --keywords "AI项目经理" --search-kw none         # 关隔离, 分析全库
+lakejob batch match-report --keywords "AI项目经理" --search-kw "项目经理"   # 用宽词方向分析(纳入 AI 的 JD)
+lakejob batch match-report --keywords "AI项目经理" --search-kw none         # 关隔离, 分析全库
 ```
 
 采集时的写入是自动的（CLI 采集、Web 控制台搜索、页面扫描都会带 kw），不用手工干预。
@@ -187,13 +193,13 @@ python match_report.py --report-only --keywords "AI项目经理" --search-kw non
 **常用变体**：
 
 ```
-python match_report.py --report-only --market --keywords "FDE"           # 单 kw 一份报告(推荐)
-python match_report.py --report-only                                 # 库里已有数据，直接重新出报告（不采集）
-python match_report.py --report-only --keyword-only                  # 零成本模式：不调 AI，纯关键词分析
-python match_report.py --keywords "..." --city 深圳 --refresh        # 强制刷新已采岗位的 JD
-python match_report.py --keywords "项目经理" --city 武汉 --include-non-tech  # 想看全部才加(默认已只留软件 PM)
-python match_report.py --report-only --only-new                      # 只看本次入库的（默认近 60 分钟），复盘单次采集
-python match_report.py --report-only --only-new --new-since-minutes 30  # 自定义时间窗口
+lakejob batch market-report --keywords "FDE"           # 单 kw 一份报告(推荐)
+lakejob batch match-report                                  # 库里已有数据，直接重新出报告（不采集）
+lakejob batch match-report --keyword-only                  # 零成本模式：不调 AI，纯关键词分析
+# --refresh 已迁移到 lakejob collect 重采：先 collect 再 batch；CLI 不再支持原地 refresh
+lakejob collect --keywords "项目经理" --city 武汉 --include-non-tech  # 想看全部才加(默认已只留软件 PM)
+lakejob batch match-report --only-new                      # 只看本次入库的（默认近 60 分钟），复盘单次采集
+lakejob batch match-report --only-new --new-since-minutes 30  # 自定义时间窗口
 ```
 
 > 同名报告**直接覆盖**，重跑即得最新结果，无需手动删旧文件。
@@ -213,7 +219,7 @@ python scripts/refine_search_kw.py --apply    # 确认无误后写库
 **第 1 步：启动控制台**
 
 ```
-python boss_app.py --port 8010
+python -m web.main --port 8010
 ```
 
 浏览器打开 `http://127.0.0.1:8010`（用完记得 Ctrl+C 关掉，减少暴露面）。
@@ -222,7 +228,7 @@ python boss_app.py --port 8010
 
 「设置」页 → 点击「启动浏览器」。首次会要求扫码（同第三章）。
 
-> ⚠️ 如果 match_report.py 正在跑（浏览器窗口在自动采集），**等它跑完再启动控制台的浏览器**——两边共用一个 Firefox profile，同时开必有一边启动失败（报 `Failed to launch the browser process`）。
+> ⚠️ 如果 `lakejob collect` 正在跑（浏览器窗口在自动采集），**等它跑完再启动控制台的浏览器**——两边共用一个 Firefox profile，同时开必有一边启动失败（报 `Failed to launch the browser process`）。
 
 **第 3 步：配置 AI（可选——先看清楚影响再决定）**
 
@@ -261,7 +267,7 @@ lakejob analyze <job_url>               # AI分析单岗位(需配AI Key, 否则
 lakejob doctor                          # 环境诊断
 ```
 
-除 `analyze` 需要 AI Key 外，其余命令不依赖 AI Key。完整 18 条命令见 [README 的 CLI 章节](../README.md#-cli-命令)；Agent 集成见 [SKILL.md](../SKILL.md)。
+除 `analyze` 需要 AI Key 外，其余命令不依赖 AI Key。完整 20 条命令见 [README 的 CLI 章节](../README.md#-cli-命令)；Agent 集成见 [SKILL.md](../SKILL.md)。
 
 ---
 
@@ -277,7 +283,7 @@ lakejob doctor                          # 环境诊断
 先跑 `python boss_firefox.py --login` 扫码。登录态失效（几天~几周不等）后重跑即可。
 
 **Q3.5：报 `Failed to launch the browser process` / Firefox 进程秒退？**
-浏览器 profile 被占用了——**Web 控制台和 match_report.py 不能同时用浏览器**。本版本起脚本会**主动检测** Web 控制台状态，如果 `browser_running=true` 就立刻打印冲突原因和 3 种解决方案并退出，不会再让你看到这行模糊错误。先关掉一边：到 Web 控制台「设置」页点「停止浏览器」（或直接关掉 boss_app），再跑脚本。反过来，脚本在跑时也别启动控制台的浏览器。
+浏览器 profile 被占用了——**Web 控制台和 `lakejob collect` 不能同时用浏览器**。P2 起 `lakejob collect` 会**主动检测** Web 控制台状态，如果 `browser_running=true` 就立刻打印冲突原因和 3 种解决方案并退出，不会再让你看到这行模糊错误。先关掉一边：到 Web 控制台「设置」页点「停止浏览器」（或直接关掉 `web.main` 进程），再跑脚本。反过来，`lakejob collect` 在跑时也别启动控制台的浏览器。
 
 **Q3.6：报告里建筑/制造/金融/政务的 PM 岗怎么还在？**
 软件向过滤默认开启，这些岗位会被列到「七、已过滤的非软件岗位」一节（完整可复核），不进统计。如果你确实要它们（比如搜的就是政务项目岗），加 `--include-non-tech`。
@@ -298,7 +304,7 @@ lakejob doctor                          # 环境诊断
 全部数据（Cookie、JD、聊天记录）只存本地 `.boss_profile/`，代码无任何第三方回传；唯一对外发送是你主动配置的 AI 服务商（简历摘要/聊天上下文）。详见 [README 隐私章节](../README.md#-隐私与数据)。
 
 **Q6.5：`llm_client.py` 在 `interview/` 子目录下，是放错了吗？**
-不是。`llm_client.py` 同时被 `match_report.py`（主项目）和 `interview/`（刷题子模块）使用，故意放在子目录里做共享模块；`match_report.py` 启动时通过 `sys.path.insert(0, "interview")` 引入。单文件复用 match_report 时要注意带上这个路径。
+不是。`llm_client.py` 同时被 `web.main`（BOSS 直聘主项目）和 `interview/`（刷题子模块）使用，故意放在子目录里做共享模块；`web.main` 启动时通过 `sys.path.insert(0, "interview")` 引入。单文件复用 web 侧时要注意带上这个路径。
 
 ---
 
@@ -312,8 +318,8 @@ lakejob doctor                          # 环境诊断
 
 4 个方向：`FDE` / `AI测试` / `项目经理` / `AI项目经理`，**每个 kw 各跑一份报告**：
 ```
-python match_report.py --report-only --market --keywords "FDE"
-python match_report.py --report-only --market --keywords "AI测试"
+lakejob batch market-report --keywords "FDE"
+lakejob batch market-report --keywords "AI测试"
 # 项目经理、AI项目经理 同上
 ```
 同名报告直接覆盖，重跑即最新，不用手动删文件。

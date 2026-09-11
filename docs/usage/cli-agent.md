@@ -7,7 +7,7 @@
 ## 入口与权威清单
 
 - **本地开发入口**（WorkBuddy 等 Agent 装载）：[`SKILL.md`](../../SKILL.md) — Agent 调用约定、JSON 信封、错误处理、subprocess/Node/Shell 示例
-- **命令清单（唯一真相源）**：**`lakejob schema`**（22 条命令，由 `core/capabilities.py` 实时生成，**不要硬编码**）
+- **命令清单（唯一真相源）**：**`lakejob schema`**（20 条命令，由 `core/capabilities.py` 实时生成，**不要硬编码**）
 - **能力 × 调用面矩阵**：[docs/architecture/能力矩阵.md](../architecture/能力矩阵.md)
 - **输出 JSON 信封**：`{"ok", "command", "data", "pagination", "error"}` —— 详见 SKILL.md「Output Contract」节
 
@@ -17,7 +17,7 @@
 
 ```bash
 # 1. 后台服务必须先起来（CLI 不自开浏览器）
-lakejob server --start --port 8010
+python -m web.main --port 8010 &       # 启动后台服务（必须先启动才能跑 lakejob 命令）
 
 # 2. 检查环境
 lakejob doctor
@@ -31,7 +31,7 @@ lakejob status
 
 **完成标准**：
 - `doctor` 返回 `ok=true`
-- `schema` 返回 22 条命令（与 [能力矩阵](../architecture/能力矩阵.md) 一致）
+- `schema` 返回 20 条命令（与 [能力矩阵](../architecture/能力矩阵.md) 一致）
 - `status` 返回 `browser_running: true`
 
 **如 `browser_running: false`**：提示用户在浏览器打开 `http://127.0.0.1:8010`，设置页启动浏览器并扫码登录。
@@ -71,7 +71,7 @@ lakejob stats
 
 | `ok=false` 信号 | 含义 | Agent 动作 |
 |---|---|---|
-| HTTP 503 | 服务未启动 | 提示用户 `lakejob server --start` |
+| HTTP 503 | 服务未启动 | 提示用户启动 `python -m web.main --port 8010`（参见上文 First Minute） |
 | HTTP 500 | 浏览器未登录 | 提示用户到 `http://127.0.0.1:8010` 设置页扫码 |
 | HTTP 409 | 浏览器锁忙（与 Web 操作冲突） | 等待或让用户先停 Web 操作 |
 | HTTP 429 | 今日上限 / 浏览器频率限流 | 等次日或调 settings 表的 `browser_daily_limit` |

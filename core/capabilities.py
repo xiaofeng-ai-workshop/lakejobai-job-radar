@@ -173,11 +173,8 @@ COMMANDS: List[Command] = [
                 "id": {"type": "integer", "required": False, "description": "shortlist ID"},
             },
             capability_key="shortlist"),
-    Command("server", "管理后台服务（启动/停止/状态）。", "lakejob server [--start|--stop] [--port 8010]",
-            params={"start": {"type": "boolean", "required": False}, "stop": {"type": "boolean", "required": False},
-                    "port": {"type": "integer", "required": False, "default": 8010}}, capability_key="system"),
-    Command("restart", "杀旧进程并重启后台服务。", "lakejob restart [--port 8010]",
-            params={"port": {"type": "integer", "required": False, "default": 8010}}, capability_key="system"),
+    # 死链下架（D2, 2026-09-11）：原 server/restart 命令硬编码 boss_app.py（已删文件，
+    # P5 拆为 web/main.py 后无法工作）。替代方式见 docs/usage/cli-agent.md 和 web-console.md。
 ]
 
 

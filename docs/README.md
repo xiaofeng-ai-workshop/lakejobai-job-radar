@@ -59,7 +59,7 @@ docs/
 
 ## 文档版本与治理
 
-- **CLI 命令清单**：唯一真相源是 `core/capabilities.py`，由其派生 `lakejob_cli/schema.json`、`docs/architecture/能力矩阵.md`、SKILL.md/README.md 的命令段。
+- **CLI 命令清单**：唯一真相源是 `core/capabilities.py`，由其派生 `cli/schema.json`、`docs/architecture/能力矩阵.md`、SKILL.md/README.md 的命令段。
 - **版本号**：`pyproject.toml` 唯一来源，README / SKILL / 后端 `core.config.get_version()` 统一读取。
 - **死链下架**：决策见 ADR，下架标准见架构方案 §8「死链下架干净」项。
 - **文档归树**：§5.4 动作清单已 P4 完成（机械部分 + 内容改写部分），后续新文档按本文档树结构追加。

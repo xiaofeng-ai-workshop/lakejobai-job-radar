@@ -47,16 +47,16 @@ def test_capability_matrix_derivable():
 
 
 # ── 命令注册表 / schema 生成 ──
-def test_command_count_is_22():
+def test_command_count_is_20():
     cmds = cap.list_commands(include_dead=True)
-    # P3 后：原 20 + collect + batch market-report + batch match-report，下架 smart-send 死链 = 22
-    assert len(cmds) == 22
+    # P3 后 22；D2 下架 server + restart = 20
+    assert len(cmds) == 20
 
 
 def test_dead_commands_excluded_when_requested():
     active = cap.list_commands(include_dead=False)
-    # P3 后 22 总数（无 dead_link），活跃 = 22
-    assert len(active) == 22
+    # 20 总数（无 dead_link），活跃 = 20
+    assert len(active) == 20
     assert all(c.status != "dead_link" for c in active)
 
 
@@ -67,7 +67,7 @@ def test_schema_generation_valid_json():
     parsed = json.loads(text)
     assert parsed["name"] == "lakejob"
     assert parsed["version"] == cap.SCHEMA_VERSION
-    assert len(parsed["commands"]) == 22
+    assert len(parsed["commands"]) == 20
     # 每个命令有 name + description
     assert all("name" in c and "description" in c for c in parsed["commands"])
 
