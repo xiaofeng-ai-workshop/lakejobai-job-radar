@@ -427,35 +427,6 @@
       },
       "capability_key": "system",
       "status": "active"
-    },
-    {
-      "name": "smart-send",
-      "description": "智能投递：搜索→按公司分组→挑最高HR→批量投递（死链，P3 下架）。",
-      "cli": "lakejob smart-send --keyword <关键词> [--city <城市>] [--greeting <招呼语>] [--yes]",
-      "endpoint": "POST /api/companies/smart-send",
-      "params": {
-        "keyword": {
-          "type": "string",
-          "required": false
-        },
-        "city": {
-          "type": "string",
-          "required": false
-        },
-        "greeting": {
-          "type": "string",
-          "required": false,
-          "description": "自定义招呼语"
-        },
-        "yes": {
-          "type": "boolean",
-          "required": false,
-          "default": false,
-          "description": "跳过确认直接投递"
-        }
-      },
-      "capability_key": "smart_send",
-      "status": "dead_link"
     }
   ],
   "output_format": {

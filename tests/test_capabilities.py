@@ -1,7 +1,7 @@
 """P0 验证：核心注册表与配置单测。
 
 验证目标（对应 docs/架构重组方案.md §8 + 任务表 P0）：
-- capabilities 可导入、14 条能力可解析、CLI schema 可由其生成、能力矩阵可派生；
+- capabilities 可导入、12 条能力可解析、CLI schema 可由其生成、能力矩阵可派生；
 - config 配置解析优先级正确（env > settings > default）。
 """
 
@@ -24,9 +24,9 @@ def test_import_ok():
     assert cap is not None
 
 
-def test_capability_count_is_14():
+def test_capability_count_is_12():
     caps = cap.list_capabilities()
-    assert len(caps) == 14
+    assert len(caps) == 12
 
 
 def test_capability_keys_unique():
@@ -36,25 +36,26 @@ def test_capability_keys_unique():
 
 def test_dead_link_capabilities_flagged():
     dead = [c.key for c in cap.list_capabilities() if c.status == "dead_link"]
-    assert set(dead) == {"smart_send", "company_preview"}
+    # P3 已下架 smart_send / company_preview 死链，注册表应无 dead_link 能力
+    assert dead == []
 
 
 def test_capability_matrix_derivable():
     matrix = cap.generate_capability_matrix()
-    assert len(matrix) == 14
+    assert len(matrix) == 12
     assert all({"domain", "key", "title", "surfaces", "requires_browser"} <= set(row) for row in matrix)
 
 
 # ── 命令注册表 / schema 生成 ──
-def test_command_count_is_23():
+def test_command_count_is_22():
     cmds = cap.list_commands(include_dead=True)
-    # P2 后：原 20 + collect + batch market-report + batch match-report = 23
-    assert len(cmds) == 23
+    # P3 后：原 20 + collect + batch market-report + batch match-report，下架 smart-send 死链 = 22
+    assert len(cmds) == 22
 
 
 def test_dead_commands_excluded_when_requested():
     active = cap.list_commands(include_dead=False)
-    # 23 总数含 1 个 dead_link(smart-send)，活跃 = 22
+    # P3 后 22 总数（无 dead_link），活跃 = 22
     assert len(active) == 22
     assert all(c.status != "dead_link" for c in active)
 
@@ -66,7 +67,7 @@ def test_schema_generation_valid_json():
     parsed = json.loads(text)
     assert parsed["name"] == "lakejob"
     assert parsed["version"] == cap.SCHEMA_VERSION
-    assert len(parsed["commands"]) == 23
+    assert len(parsed["commands"]) == 22
     # 每个命令有 name + description
     assert all("name" in c and "description" in c for c in parsed["commands"])
 

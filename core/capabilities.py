@@ -42,11 +42,8 @@ CAPABILITIES: List[Capability] = [
     Capability("分析", "chat_suggestion", "沟通话术建议", ["web", "cli"], False),
     Capability("行动", "auto_apply", "自动/批量投递", ["web", "cli"], True),
     Capability("行动", "chat_auto_reply", "AI 自动回复+聊天监控", ["web", "cli"], True),
-    # 死链：辅助函数有、路由没挂，调过去 404。P3 下架（决策⑤ = A）。
-    Capability("行动", "smart_send", "智能投递", [], True, "dead_link"),
     Capability("数据", "shortlist", "候选池管理", ["web", "cli"], False),
     Capability("数据", "company_query", "公司/已投递查询", ["web", "cli"], False),
-    Capability("数据", "company_preview", "公司画像预览", [], False, "dead_link"),
     Capability("配置", "settings", "设置(CORS/Key/城市)", ["web"], False),
     Capability("系统", "system", "启停/心跳/重登", ["web", "cli"], True),
     Capability("独立", "interview", "面试刷题子服务", ["independent"], False),
@@ -67,9 +64,8 @@ class Command:
     status: str = "active"       # active | dead_link
 
 
-# 真实 CLI 命令面（lakejob_cli/cli.py 的 click 命令），共 23 个。
-# company-preview 在老 schema.json 里被误列为命令，但实际无对应 click 命令，
-# 故不在此列出（它是 smart-send 内部调用的端点）。smart-send 标 dead_link。
+# 真实 CLI 命令面（lakejob_cli/cli.py 的 click 命令），共 22 个。
+# 历史 dead_link 命令已于 P3 全部下架（原 smart-send / company_preview 后端无路由）。
 COMMANDS: List[Command] = [
     Command("version", "查看版本号。", "lakejob version", capability_key=""),
     Command("schema", "输出工具描述（供 AI Agent 调用）。", "lakejob schema", capability_key=""),
@@ -182,19 +178,6 @@ COMMANDS: List[Command] = [
                     "port": {"type": "integer", "required": False, "default": 8010}}, capability_key="system"),
     Command("restart", "杀旧进程并重启后台服务。", "lakejob restart [--port 8010]",
             params={"port": {"type": "integer", "required": False, "default": 8010}}, capability_key="system"),
-    # 死链：内部调 /api/companies/preview + /api/companies/smart-send，后端无路由 → 404。P3 下架。
-    Command(
-        "smart-send", "智能投递：搜索→按公司分组→挑最高HR→批量投递（死链，P3 下架）。",
-        "lakejob smart-send --keyword <关键词> [--city <城市>] [--greeting <招呼语>] [--yes]",
-        endpoint="POST /api/companies/smart-send",
-        params={
-            "keyword": {"type": "string", "required": False},
-            "city": {"type": "string", "required": False},
-            "greeting": {"type": "string", "required": False, "description": "自定义招呼语"},
-            "yes": {"type": "boolean", "required": False, "default": False, "description": "跳过确认直接投递"},
-        },
-        capability_key="smart_send", status="dead_link",
-    ),
 ]
 
 
