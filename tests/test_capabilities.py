@@ -46,6 +46,16 @@ def test_capability_matrix_derivable():
     assert all({"domain", "key", "title", "surfaces", "requires_browser"} <= set(row) for row in matrix)
 
 
+def test_web_only_capabilities_do_not_claim_cli():
+    # P0 修复回归：resume_optimize / chat_suggestion / company_query 是 Web-only 能力。
+    # 历史上误标 surfaces=["web","cli"]，但重组前（P0 前 lakejob_cli）CLI 从未有这三者命令。
+    # 注册表作为唯一真相源，不得声明实际不存在的 cli 暴露面，否则下游文档派生会跟着错。
+    web_only = {"resume_optimize", "chat_suggestion", "company_query"}
+    for c in cap.list_capabilities():
+        if c.key in web_only:
+            assert "cli" not in c.surfaces, f"{c.key} 不应声明 cli 暴露面（实为 Web-only）"
+
+
 # ── 命令注册表 / schema 生成 ──
 def test_command_count_is_22():
     cmds = cap.list_commands(include_dead=True)
