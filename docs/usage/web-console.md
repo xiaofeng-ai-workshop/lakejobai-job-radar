@@ -75,7 +75,7 @@ python boss_firefox.py --login
 >
 > 本版本起脚本会在采集前**主动检测** `http://127.0.0.1:8010/api/status`：如果 Web 控制台浏览器已启动，脚本会立刻打印冲突提示并退出（不会卡到 Firefox 启动失败），按以下任一方式解决：
 > 1. Web 控制台「设置」页 → 点击「**停止浏览器**」（只关浏览器，服务还在）
-> 2. `Ctrl+C` 关闭 boss_app 服务（连浏览器一起关）
+> 2. `Ctrl+C` 关闭 web.main 服务（连浏览器一起关）
 > 3. 改用 Web 控制台完成本次扫描投递，不要跑这个脚本
 >
 > 反之，脚本跑的时候也别去启动控制台的浏览器。
@@ -98,11 +98,11 @@ python boss_firefox.py --login
 # 已废弃（P2 起 match_report.py 移除）：
 #   lakejob collect --keywords "AI项目经理" --city "武汉"  # 采集+补齐JD
 #   lakejob batch match-report                            # 出简历-JD匹配报告
-# 当前 CLI 默认：关键词 `AI项目经理`、城市 `武汉`、每组合 20 条 →
-# 实际入库 20 条
+# 当前 CLI 默认：关键词 `AI项目经理`、城市 `武汉`、每组合 60 条 →
+# 实际入库 60 条
 ```
 
-默认配置：关键词 `AI项目经理`、城市 `武汉`、每组合 20 条、全局封顶 50 条 → 实际采 20 条。
+默认配置：关键词 `AI项目经理`、城市 `武汉`、每组合 `--count` 60 条（CLI 无全局封顶参数）→ 实际采 60 条。
 
 带参数的完整命令：
 
@@ -110,7 +110,7 @@ python boss_firefox.py --login
 lakejob collect --keywords "项目经理,AI产品经理,FDE" --city "武汉,深圳,广州"
 ```
 
-采集数量规则：**每个「城市×关键词」组合各采 `--per-query` 条**，但全局累计到 `--max-total` 就停。上面例子 = 9 个组合 × 20 = 180 条 → 但 50 条封顶，跑满 50 停。
+采集数量规则：**每个「城市×关键词」组合各采 `--count` 条**（默认 60），CLI 无全局封顶参数——组合越多总条数越多。上面例子 = 9 个组合 × 60 = 540 条，全部入库。
 
 ### 关于 search_kw：岗位归属隔离（重要）
 
@@ -155,11 +155,11 @@ lakejob batch match-report --keywords "AI项目经理" --search-kw none         
 |---|---|---|
 | `--keywords` | 岗位关键词，逗号分隔多个 | AI项目经理 |
 | `--city` | 城市，逗号分隔多个 | 武汉 |
-| `--per-query N` | 每个组合采集条数 | 20 |
-| `--max-total N` | 全局封顶（0=不限） | 50 |
+| `--count N` | 每个「城市×关键词」组合采集条数 | 60 |
+| `--no-details` | 只采集岗位卡片（不含 JD 全文），不补齐详情 | 关 |
 | `--include-non-tech` | 把非软件/互联网岗位(建筑/制造/金融/政务等)也纳入统计 | **不开**(默认只统计软件向) |
 | `--search-kw` | 报告的分析方向（默认取 `--keywords` 第一个；`none`=关隔离分析全库） | 同 `--keywords` 首个 |
-| `--only-new` | 只分析最近 `--new-since-minutes` 分钟内入库的（配合 `--report-only` 复盘单次采集） | 不开 |
+| `--only-new` | 只分析最近 `--new-since-minutes` 分钟内入库的（复盘单次采集用） | 不开 |
 | `--new-since-minutes` | `--only-new` 的时间窗口（分钟） | 60 |
 
 运行过程：自动打开 Firefox → 逐组合搜索 → 翻页 → 逐个进岗位详情页抓 JD 全文 → 入库 → 出报告。**没导入简历时自动进入市场模式**（统计 JD 热词，不比对简历）；每个岗位详情约 4 秒，总时长 ≈ 实际采集数 × 4 秒，启动时会打印预估时间。**期间别动弹出的浏览器窗口**。
@@ -219,7 +219,10 @@ python scripts/refine_search_kw.py --apply    # 确认无误后写库
 **第 1 步：启动控制台**
 
 ```
-python -m web.main --port 8010
+# 首选 CLI 模式（底层 = python -m web.main）：
+lakejob server --start --port 8010
+# 等价 Python 命令：
+# python -m web.main --port 8010
 ```
 
 浏览器打开 `http://127.0.0.1:8010`（用完记得 Ctrl+C 关掉，减少暴露面）。
@@ -261,13 +264,13 @@ python -m web.main --port 8010
 ```
 lakejob status                          # 浏览器+今日统计
 lakejob search "AI Agent" --city 广州    # 搜索岗位
-lakejob scan-apply --max-pages 5        # 翻5页扫描投递
+lakejob scan-apply                      # 扫描当前页面岗位并投递
 lakejob apply-batch                     # 投递所有待投递
 lakejob analyze <job_url>               # AI分析单岗位(需配AI Key, 否则报错)
 lakejob doctor                          # 环境诊断
 ```
 
-除 `analyze` 需要 AI Key 外，其余命令不依赖 AI Key。完整 20 条命令见 [README 的 CLI 章节](../README.md#-cli-命令)；Agent 集成见 [SKILL.md](../SKILL.md)。
+除 `analyze` 需要 AI Key 外，其余命令不依赖 AI Key。完整 22 条命令见 [README 的 CLI 章节](../README.md#-cli-命令)；Agent 集成见 [SKILL.md](../SKILL.md)。
 
 ---
 
@@ -289,7 +292,7 @@ lakejob doctor                          # 环境诊断
 软件向过滤默认开启，这些岗位会被列到「七、已过滤的非软件岗位」一节（完整可复核），不进统计。如果你确实要它们（比如搜的就是政务项目岗），加 `--include-non-tech`。
 
 **Q3.7：想只看本次入库的岗位（不混历史数据）？**
-加 `--only-new --new-since-minutes 60`（默认 60 分钟），只分析这段时间内新入库的岗位。报告标题带 `·本次N分钟` 后缀。配合 `--report-only` 复盘单次采集最合适。
+加 `--only-new --new-since-minutes 60`（默认 60 分钟），只分析这段时间内新入库的岗位。报告标题带 `·本次N分钟` 后缀。配合 `--only-new` 复盘单次采集最合适。
 
 **Q3.8：报告里的岗位样本只显示前 40 个，看不全？**
 本版本起已解除截断：「四、岗位样本」显示所有进入统计的岗位、「五、六、七」各剔除/过滤清单也完整列出，不丢岗位。报告文件可能变长，但方便复核。
@@ -312,7 +315,7 @@ lakejob doctor                          # 环境诊断
 
 ```
 第一次:    安装 → 扫码登录 → 导入简历 → 4 个 kw 各跑一次报告
-日常:      boss_app 控制台 → 搜索投递（每日上限内）→ 聊天页跟进
+日常:      web.main 控制台 → 搜索投递（每日上限内）→ 聊天页跟进
 每周复盘:  删旧报告 → 4 个 kw 各跑一次 → 看匹配度变化调整简历关键词
 ```
 

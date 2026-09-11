@@ -1,6 +1,6 @@
 # lakejobai-job-radar
 
-> AI Agent 专用的 BOSS 直聘自动化工具。CLI 提供 **20 条命令**（由 `core/capabilities.py` 实时生成，**不要硬编码** —— 运行 `lakejob schema` 获取最新），stdout JSON 信封，Agent 友好。
+> AI Agent 专用的 BOSS 直聘自动化工具。CLI 提供 **22 条命令**（由 `core/capabilities.py` 实时生成，**不要硬编码** —— 运行 `lakejob schema` 获取最新），stdout JSON 信封，Agent 友好。
 >
 > P4 文档归树后，命令段不再手抄。权威清单：
 > - 运行时：`lakejob schema`
@@ -20,7 +20,9 @@ python -m playwright install firefox
 按顺序跑，不需要先读完 README：
 
 ```bash
-python -m web.main --port 8010 &       # 启动后台服务（后台常驻，必须先启动才能跑 lakejob 命令）
+lakejob server --start --port 8010 &   # 启动后台服务（首选 CLI 模式；底层 = python -m web.main）
+# 等价 Python 命令（CLI 不可用时）：
+# python -m web.main --port 8010
 lakejob doctor                         # 环境诊断
 lakejob schema                         # 获取工具清单
 lakejob status                         # 检查登录态
@@ -28,7 +30,7 @@ lakejob status                         # 检查登录态
 
 完成标准：
 - `lakejob doctor` 返回 `ok=true`
-- `lakejob schema` 返回 20 个可用命令（与 [能力矩阵](docs/architecture/能力矩阵.md) 一致）
+- `lakejob schema` 返回 22 个可用命令（与 [能力矩阵](docs/architecture/能力矩阵.md) 一致）
 - `lakejob status` 返回 `browser_running: true`
 
 **如 `browser_running: false`**：提示用户在浏览器打开 `http://127.0.0.1:8010`，设置页启动浏览器并扫码登录。
@@ -65,7 +67,7 @@ lakejob stats
 >
 > 获取最新命令清单：
 > ```bash
-> lakejob schema            # 20 条命令 JSON，由注册表实时生成
+> lakejob schema            # 22 条命令 JSON，由注册表实时生成
 > ```
 >
 > 快照版（按能力分组，含 Web/CLI 可用性）：[docs/architecture/能力矩阵.md](docs/architecture/能力矩阵.md)
@@ -73,7 +75,8 @@ lakejob stats
 > 命令数演化（防止"三处漂移"）：
 > - P0 末：20 命令
 > - P2 后：+3（collect / batch market-report / batch match-report）= 23
-> - P3 后：-1（smart-send 死链下架）= **22**
+> - P3 后：-1（smart-send 死链下架）= 22
+> - D2 走了一个来回：先 -2（server / restart 下架）后撤回 +2（底层改 `python -m web.main`），净 0 = **22**
 
 ---
 
@@ -117,7 +120,7 @@ lakejob stats
 | `ok` | 状态 | Agent 动作 |
 |------|------|-----------|
 | `true` | 成功 | 读取 `data`，按 `pagination` 翻页 |
-| `false` + HTTP 503 | 服务未启动 | 提示用户启动 `python -m web.main --port 8010`（参见上文 First Minute） |
+| `false` + HTTP 503 | 服务未启动 | 提示用户启动 `lakejob server --start --port 8010`（参见上文 First Minute） |
 | `false` + 500 | 浏览器未登录 | 提示用户登录 `http://127.0.0.1:8010` |
 | `false` + 429 | 今日上限 | 告知用户，等待次日 |
 | `false` + 404 | 资源不存在 | 确认参数正确 |

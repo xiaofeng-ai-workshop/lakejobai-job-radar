@@ -6,7 +6,7 @@
 git clone https://github.com/xiaofeng-ai-workshop/lakejobai-job-radar.git
 cd lakejobai-job-radar
 pip install -e ".[dev]"
-playwright install firefox
+python -m playwright install firefox
 ```
 
 ## Code Style
@@ -34,8 +34,10 @@ playwright install firefox
 ## Testing
 
 ```bash
-# Manual testing: start server and use web console
-python -m web.main --port 8010
+# Manual testing: start server and use web console（首选 CLI 模式，底层 = python -m web.main）
+lakejob server --start --port 8010
+# 等价 Python 命令：
+# python -m web.main --port 8010
 
 # CLI testing
 lakejob status

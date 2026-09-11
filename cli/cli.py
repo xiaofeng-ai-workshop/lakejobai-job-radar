@@ -26,6 +26,143 @@ def version_cmd():
     output.emit(output.ok("version", data={"version": "0.1.0"}))
 
 
+# ── 服务管理 ──
+@main.command("server")
+@click.option("--start", is_flag=True, help="启动后台服务（python -m web.main）")
+@click.option("--stop", is_flag=True, help="停止后台服务（精确杀 web.main 进程）")
+@click.option("--port", type=int, default=8010, help="服务端口")
+def server_cmd(start, stop, port):
+    """管理后台服务（首选 CLI 模式，底层 = python -m web.main）。
+
+    无 start/stop：调用 `/api/status` 检测服务是否在跑。
+    """
+    import subprocess, os
+
+    project_dir = _project_root()
+
+    if start:
+        # 优先 CLI 模式：lakejob server 在 CLI 进程内调 subprocess 起服务
+        # 底层实现 = python -m web.main --port <port>（P5 后唯一入口）
+        cmd = [sys.executable, "-m", "web.main", "--port", str(port)]
+        log_path = os.path.join(os.environ.get("TEMP") or os.environ.get("TMP") or "/tmp", "web_main.log")
+        flags = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
+        with open(log_path, "w", encoding="utf-8") as lf:
+            subprocess.Popen(
+                cmd,
+                stdout=lf,
+                stderr=subprocess.STDOUT,
+                cwd=project_dir,
+                creationflags=flags,
+            )
+        output.emit(output.ok("server", data={"status": "started", "url": f"http://127.0.0.1:{port}"}))
+    elif stop:
+        killed = _kill_web_main()
+        output.emit(output.ok("server", data={"status": "stopped", "killed": killed}))
+    else:
+        # 默认 = status 检查（调 client.status() = /api/status）
+        resp = client.status()
+        if resp.is_error:
+            output.emit(output.ok("server", data={"status": "not running"}))
+        else:
+            output.emit(output.ok("server", data={"status": "running"}))
+
+
+@main.command("restart")
+@click.option("--port", type=int, default=8010, help="端口号")
+def restart_cmd(port):
+    """杀旧进程 + 起新服务。首选 CLI 模式，底层 = python -m web.main --port <port>。"""
+    import subprocess, os, time, urllib.request
+
+    project_dir = _project_root()
+
+    killed = _kill_web_main()
+    if killed:
+        click.echo(f"  killed {killed} process(es)")
+    time.sleep(2)
+
+    log_path = os.path.join(os.environ.get("TEMP") or os.environ.get("TMP") or "/tmp", "web_main.log")
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0x08000000)
+    with open(log_path, "w", encoding="utf-8") as lf:
+        subprocess.Popen(
+            [sys.executable, "-m", "web.main", "--port", str(port)],
+            stdout=lf,
+            stderr=subprocess.STDOUT,
+            cwd=project_dir,
+            creationflags=flags,
+        )
+
+    time.sleep(5)
+    try:
+        urllib.request.urlopen(urllib.request.Request(f"http://127.0.0.1:{port}/api/health"), timeout=3)
+        output.emit(output.ok("restart", data={"port": port, "url": f"http://127.0.0.1:{port}"}))
+    except Exception:
+        output.emit(output.ok("restart", data={"port": port, "url": f"http://127.0.0.1:{port}", "note": "稍等再试"}))
+
+
+def _project_root():
+    """取项目根（cli/ 上一级，存 web/main.py + pyproject.toml）。"""
+    here = os.path.dirname(os.path.abspath(__file__))
+    return os.path.dirname(here)
+
+
+def _kill_web_main():
+    """精确杀死所有 `python -m web.main` 进程（不动其他 python）。
+
+    实现：psutil 优先（跨平台），Windows 上 wmic 兜底。
+    只匹配 cmdline 含 `web.main` 字样的 python 进程。
+    """
+    killed = 0
+    try:
+        import psutil  # type: ignore
+    except Exception:
+        psutil = None
+
+    if psutil is not None:
+        my_pid = os.getpid()
+        for p in psutil.process_iter(["pid", "name", "cmdline"]):
+            try:
+                pid = p.info.get("pid")
+                if pid == my_pid:
+                    continue
+                cmd = p.info.get("cmdline") or []
+                if not isinstance(cmd, list):
+                    continue
+                name = (p.info.get("name") or "").lower()
+                if "python" not in name and not any("python" in (a or "").lower() for a in cmd[:1]):
+                    continue
+                # 匹配：cmdline 任意一段含 `web.main`（python -m web.main 形式）
+                if not any("web.main" in (a or "") for a in cmd):
+                    continue
+                p.kill()
+                killed += 1
+            except Exception:
+                continue
+        return killed
+
+    # 兜底：Windows wmic（旧系统），限定 commandline 含 `web.main`
+    import subprocess
+
+    try:
+        r = subprocess.run(
+            "wmic process where \"name='python.exe' and commandline like '%web.main%'\" get processid",
+            capture_output=True,
+            shell=True,
+            text=True,
+            timeout=10,
+        )
+        for line in r.stdout.split("\n"):
+            line = line.strip()
+            if line.isdigit() and int(line) != os.getpid():
+                try:
+                    subprocess.run(f"taskkill /F /PID {line}", capture_output=True, shell=True, timeout=5)
+                    killed += 1
+                except Exception:
+                    pass
+    except Exception:
+        pass
+    return killed
+
+
 # ── Schema：AI Agent 工具描述 ──
 @main.command("schema")
 def schema_cmd():

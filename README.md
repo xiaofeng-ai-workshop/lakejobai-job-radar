@@ -12,7 +12,7 @@
 
 [![Python](https://img.shields.io/badge/Python-≥3.10-3776AB?logo=python&logoColor=white&style=for-the-badge)](https://python.org)
 [![License](https://img.shields.io/badge/License-MIT-22c55e?style=for-the-badge)](LICENSE)
-[![CLI](https://img.shields.io/badge/CLI-20_Commands-ec4899?style=for-the-badge)](docs/architecture/能力矩阵.md)
+[![CLI](https://img.shields.io/badge/CLI-22_Commands-ec4899?style=for-the-badge)](docs/architecture/能力矩阵.md)
 [![Web](https://img.shields.io/badge/Web-Dark_UI-8b5cf6?style=for-the-badge)](#-三大用法入口)
 [![AI](https://img.shields.io/badge/AI-DeepSeek%20%7C%20OpenRouter%20%7C%20MiMo-3b82f6?style=for-the-badge)](#-ai-模型配置)
 [![PRs Welcome](https://img.shields.io/badge/PRs-Welcome-brightgreen?style=for-the-badge)](https://github.com/xiaofeng-ai-workshop/lakejobai-job-radar/pulls)
@@ -77,10 +77,10 @@ playwright install firefox
 ## 🚀 快速开始
 
 ```bash
-# 1. 启动后台
+# 1. 启动后台（首选 CLI 模式，底层 = python -m web.main）
+lakejob server --start --port 8010
+# 等价 Python 命令：
 python -m web.main --port 8010
-# 或 CLI 启动（schema 等子命令无需 Web）
-python -m cli.cli --help
 
 # 2. 浏览器打开 http://127.0.0.1:8010
 #    设置页 → 启动浏览器 → 扫码登录 BOSS 直聘
@@ -102,7 +102,7 @@ $ lakejob apply-batch                                          # 投递所有待
 $ lakejob status                                               # 看浏览器+今日统计
 ```
 
-**20 条命令清单**：[docs/architecture/能力矩阵.md](docs/architecture/能力矩阵.md)（按能力分组）· 运行时 `lakejob schema`
+**22 条命令清单**：[docs/architecture/能力矩阵.md](docs/architecture/能力矩阵.md)（按能力分组）· 运行时 `lakejob schema`
 
 ---
 
@@ -178,7 +178,7 @@ lakejob status             # 浏览器运行状态
 
 | 问题 | 解决 |
 |---|---|
-| 端口被占用 | 另起进程 `python -m web.main --port 8015` |
+| 端口被占用 | `lakejob server --start --port 8015`（或 `python -m web.main --port 8015`） |
 | 浏览器启动失败 | `playwright install firefox --force` |
 | 登录过期 | Web 设置页点「重新扫码登录」 |
 | 搜索返回 500 | 浏览器未启动，先去设置页启动 |

@@ -10,7 +10,9 @@
 CLI 批处理模式**不开浏览器**——所有浏览器操作经 Web 后端委托。Web 服务必须保持运行：
 
 ```bash
-python -m web.main --port 8010 &      # 启动后台服务（后台必须常驻，才能跑 lakejob 命令）
+lakejob server --start --port 8010 &  # 首选 CLI 模式；底层 = python -m web.main
+# 等价 Python 命令（CLI 不可用时）：
+# python -m web.main --port 8010
 ```
 
 - **浏览器单例锁**在 Web 进程内，CLI 提交任务若撞上 Web 操作会收到 **409 busy**

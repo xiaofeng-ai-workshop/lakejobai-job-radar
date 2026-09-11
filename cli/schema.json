@@ -389,6 +389,48 @@
       },
       "capability_key": "shortlist",
       "status": "active"
+    },
+    {
+      "name": "server",
+      "description": "管理后台服务：--start 启动 / --stop 停止（精确杀 web.main 进程）；无参数 = 状态检查。",
+      "cli": "lakejob server [--start] [--stop] [--port 8010]",
+      "endpoint": "",
+      "params": {
+        "start": {
+          "type": "boolean",
+          "required": false,
+          "description": "启动后台服务（python -m web.main）"
+        },
+        "stop": {
+          "type": "boolean",
+          "required": false,
+          "description": "停止后台服务（精确杀 web.main 进程）"
+        },
+        "port": {
+          "type": "integer",
+          "required": false,
+          "default": 8010,
+          "description": "服务端口"
+        }
+      },
+      "capability_key": "system",
+      "status": "active"
+    },
+    {
+      "name": "restart",
+      "description": "杀旧进程 + 起新服务。",
+      "cli": "lakejob restart [--port 8010]",
+      "endpoint": "",
+      "params": {
+        "port": {
+          "type": "integer",
+          "required": false,
+          "default": 8010,
+          "description": "端口号"
+        }
+      },
+      "capability_key": "system",
+      "status": "active"
     }
   ],
   "output_format": {
