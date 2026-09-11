@@ -1,0 +1,125 @@
+# CLI 批处理用法
+
+> 适用：写定时任务 / 自动化脚本 / 跑日报 / Agent 离线批处理。
+> 与 [cli-agent.md](cli-agent.md)（实时调用）和 [web-console.md](web-console.md)（人用）三足并立。
+
+---
+
+## ⚠️ 重要前提
+
+CLI 批处理模式**不开浏览器**——所有浏览器操作经 Web 后端委托。Web 服务必须保持运行：
+
+```bash
+lakejob server --start --port 8010    # 后台必须常驻
+```
+
+- **浏览器单例锁**在 Web 进程内，CLI 提交任务若撞上 Web 操作会收到 **409 busy**
+- **频率控制**：默认最小间隔 2s/操作（`browser_min_interval`），每日上限 200 次（`browser_daily_limit`）
+- **写只走 Web**：CLI 不直接写 SQLite，避免与 Web 写者冲突
+
+---
+
+## 采集（替代旧 `match_report.py`）
+
+旧 `match_report.py` 已在 P2 废弃。所有采集改走 `lakejob collect`：
+
+```bash
+# 搜索 + 自动补齐 JD 全文入库
+lakejob collect "AI 测试" --city 武汉
+
+# 不要自动补齐 JD（只看卡片信息，更快更省频率）
+lakejob collect "AI 测试" --city 武汉 --no-details
+
+# 一次跑多个 kw（逗号分隔）
+lakejob collect "FDE,AI 测试" --city 武汉
+
+# 指定城市 + 福利筛选
+lakejob collect "AI Agent" --city 广州 --welfare "双休,五险一金"
+```
+
+**`lakejob collect` 整批计 1 次浏览器操作**——与 `search` 单批计 1 次口径一致。
+
+---
+
+## 报告生成
+
+### 市场热词报告（无简历：纯 JD 统计）
+
+```bash
+# 默认：单 kw 隔离 + 软件向过滤
+lakejob batch market-report --keywords FDE --city 武汉
+
+# 一次跑多个 kw + 多个城市（输出多份报告）
+lakejob batch market-report --keywords "FDE,AI 测试" --city "武汉,深圳"
+
+# 包含非软件岗位（建筑/制造/金融/政务等）
+lakejob batch market-report --keywords 项目经理 --city 武汉 --include-non-tech
+
+# 不隔离 search_kw（看全库画像）
+lakejob batch market-report --keywords FDE --city 武汉 --search-kw none
+```
+
+### 简历匹配报告（有简历：匹配度排序 + 关键词缺口）
+
+```bash
+# 单 JD 匹配报告
+lakejob batch match-report --job-url <job_url>
+
+# 整批匹配报告（库中所有该 search_kw 的岗位）
+lakejob batch match-report --keywords AI 测试 --city 武汉
+
+# 零成本模式（不调 AI，纯关键词覆盖分析）
+lakejob batch market-report --keywords FDE --city 武汉 --keyword-only
+```
+
+### 报告输出
+
+- 路径：项目 `reports/`
+- 命名：`年-月-日-关键词（城市）[·软件向].md`
+- 同名报告**直接覆盖**（重跑即最新；旧 append 模式已删除）
+- 含八节：采集方法 / 市场画像 / 热门技能词 / 分类视图 / 岗位样本 / 方向弱相关 / 噪音 / 非软件
+
+---
+
+## 已知约定
+
+| 约定 | 说明 |
+|---|---|
+| 单 kw 隔离 | 一份报告只分析自己那个 kw 的岗位，避免方向互相污染 |
+| 宽词 ⊃ 窄词 | 跑 `项目经理` 会自动纳入 `AI项目经理`；反向不成立 |
+| 软件向过滤 | 默认开启，CLI 只暴露 `--include-non-tech` 一个关闭开关 |
+| AI 降级 | 未配 AI Key 时自动降级为关键词覆盖；可显式 `--keyword-only` |
+| 缓存 | LLM 打分缓存于 `.boss_profile/match_cache.json`，简历变更后自动失效 |
+
+---
+
+## 写 cron / automation_update
+
+```bash
+# 每天 9 点跑市场报告
+0 9 * * *  cd /path/to/repo && lakejob batch market-report --keywords FDE --city 武汉 >> /var/log/lakejob.log 2>&1
+```
+
+自动化建议：
+- 报告生成不需要 Web 实时（读 SQLite + core/report），但 `collect` 需要 Web
+- 错峰跑：避开 9-11 点 / 14-16 点（Boss 风控敏感时段）
+- 加 retry 逻辑：409 busy / 429 限流时 backoff 重试
+
+---
+
+## 已知限制
+
+- `lakejob collect` 整批占一次浏览器锁、按 `fetch_detail` 内部 `pause(2,4)` 节流
+- 详细 LLM 评分走 settings 表的 AI Key，未配则降级为关键词覆盖
+- 老数据 `search_kw` 归类错位时，先跑 `python scripts/refine_search_kw.py --apply` 修正，再删旧报告重跑
+- 软件向过滤的方向词黑名单见 `core/analyze.py` 的 `TECH_DIRECTION_*` 常量
+
+---
+
+## 进一步
+
+- [docs/usage/web-console.md](web-console.md) — Web 控制台日常用法
+- [docs/usage/cli-agent.md](cli-agent.md) — Agent / 实时调用
+- [docs/architecture/能力矩阵.md](../architecture/能力矩阵.md) — 能力清单
+- [docs/architecture/调用面架构.md](../architecture/调用面架构.md) — CLI / Web 适配器关系
+- [docs/dev/changelog.md](../dev/changelog.md) — 历史变更（v4.2 含 `match_report.py` 诞生）

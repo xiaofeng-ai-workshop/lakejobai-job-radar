@@ -1,11 +1,15 @@
 # lakejobai-job-radar
 
-> AI Agent 专用的 BOSS 直聘自动化工具。CLI 提供 18 条命令（与 [README](README.md) 的 CLI 章节一致），stdout JSON 信封，Agent 友好。
+> AI Agent 专用的 BOSS 直聘自动化工具。CLI 提供 **22 条命令**（由 `core/capabilities.py` 实时生成，**不要硬编码** —— 运行 `lakejob schema` 获取最新），stdout JSON 信封，Agent 友好。
+>
+> P4 文档归树后，命令段不再手抄。权威清单：
+> - 运行时：`lakejob schema`
+> - 快照版：[docs/architecture/能力矩阵.md](docs/architecture/能力矩阵.md)（12 能力 × 22 命令矩阵）
 
 ## Install
 
 ```bash
-git clone https://github.com/longnull-ck/lakejobai-job-radar.git
+git clone https://github.com/xiaofeng-ai-workshop/lakejobai-job-radar.git
 cd lakejobai-job-radar
 pip install -e .
 python -m playwright install firefox
@@ -24,7 +28,7 @@ lakejob status                         # 检查登录态
 
 完成标准：
 - `lakejob doctor` 返回 `ok=true`
-- `lakejob schema` 返回 18 个可用命令（与本表对应）
+- `lakejob schema` 返回 22 个可用命令（与 [能力矩阵](docs/architecture/能力矩阵.md) 一致）
 - `lakejob status` 返回 `browser_running: true`
 
 **如 `browser_running: false`**：提示用户在浏览器打开 `http://127.0.0.1:8010`，设置页启动浏览器并扫码登录。
@@ -57,28 +61,22 @@ lakejob stats
 
 ## Commands Reference
 
-| 命令 | 必填参数 | 可选参数 | 说明 |
-|------|---------|---------|------|
-| `search` | `KEYWORD` | `--city` `--welfare` `--count` | 搜索岗位 |
-| `status` | — | — | 浏览器状态 + 今日统计 |
-| `stats` | — | — | 投递漏斗 |
-| `jobs` | — | `--status` `--limit` | 岗位列表 |
-| `apply` | `JOB_URL` | — | 投递单个 |
-| `apply-batch` | — | `--status` | 批量投递 |
-| `conversations` | — | — | HR 会话列表 |
-| `chat` | `CONV_ID` | — | 查看聊天记录 |
-| `send` | `CONV_ID` | `--msg` | 手动发消息 |
-| `scan` | — | `--max-pages` | 翻页扫描(不投递) |
-| `scan-apply` | — | `--max-pages` | 翻页扫描投递(公司去重 + HR 过滤) |
-| `apply` | `JOB_URL` | — | 投递单个 |
-| `apply-batch` | — | `--status` | 批量投递 |
-| `analyze` | `JOB_URL` | `--title` `--company` `--desc` | AI JD 分析 |
-| `shortlist` | `ACTION` | `--job-url` `--title` `--id` | 候选池管理 |
-| `login` | — | — | 触发扫码登录 |
-| `schema` | — | — | 输出工具描述(18 个) |
-| `doctor` | — | — | 环境诊断 |
-| `version` | — | — | 版本号 |
-| `server` | — | `--start` `--stop` `--port` | 管理后台服务 |
+> ⚠️ **命令清单不再手抄**。权威源是 [`core/capabilities.py`](core/capabilities.py) 的注册表。
+>
+> 获取最新命令清单：
+> ```bash
+> lakejob schema            # 22 条命令 JSON，由注册表实时生成
+> ```
+>
+> 快照版（按能力分组，含 Web/CLI 可用性）：[docs/architecture/能力矩阵.md](docs/architecture/能力矩阵.md)
+>
+> 命令数演化（防止"三处漂移"）：
+> - P0 末：20 命令
+> - P2 后：+3（collect / batch market-report / batch match-report）= 23
+> - P3 后：-1（smart-send 死链下架）= **22**
+
+---
+
 
 ---
 

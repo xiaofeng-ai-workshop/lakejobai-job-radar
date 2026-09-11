@@ -73,9 +73,10 @@ from boss_state import (
 from boss_replier import generate_greeting
 from core.analyze import analyze_single_jd
 from core.scrape import browser_session, BrowserBusy, BrowserDailyLimit
+from core.config import get_version
 
 # ── FastAPI 应用 ──
-app = FastAPI(title="BOSS直聘自动化控制台", version="1.0.0")
+app = FastAPI(title="BOSS直聘自动化控制台", version=get_version())
 
 app.add_middleware(
     CORSMiddleware,

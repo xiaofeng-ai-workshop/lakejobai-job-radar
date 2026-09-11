@@ -12,10 +12,13 @@
 from __future__ import annotations
 
 import os
+from pathlib import Path
 from typing import Optional
 
 DEFAULT_BASE_URL = "http://127.0.0.1:8010"
 BASE_URL_ENV = "LAKEJOB_API"
+_PACKAGE_NAME = "lakejobai-job-radar"
+_PYPROJECT = Path(__file__).resolve().parent.parent / "pyproject.toml"
 
 
 def resolve_base_url(
@@ -53,3 +56,35 @@ def get_config(key: str, default: str = "") -> str:
     """运行时配置读取：以 settings 表为权威。"""
     val = _read_setting(key)
     return val if val != "" else default
+
+
+# ── 版本号（pyproject.toml 唯一来源，§5.3 治理）──
+
+_FALLBACK_VERSION = "unknown"
+
+
+def _read_version_from_pyproject() -> Optional[str]:
+    """fallback：直接解析 pyproject.toml 的 project.version。"""
+    try:
+        import tomllib  # py3.11+ stdlib；pyproject 已声明 requires-python>=3.10
+        with _PYPROJECT.open("rb") as f:
+            return tomllib.load(f)["project"]["version"]
+    except Exception:
+        return None
+
+
+def get_version() -> str:
+    """项目版本号（pyproject.toml 唯一来源）。
+
+    优先级：
+    1. 已安装包元数据（pip install -e . 后 importlib.metadata 可读）
+    2. pyproject.toml 直接解析
+    3. unknown（启动期异常时兜底，不抛错影响 Web 启动）
+    """
+    try:
+        from importlib.metadata import version as _meta_version
+        return _meta_version(_PACKAGE_NAME)
+    except Exception:
+        pass
+    parsed = _read_version_from_pyproject()
+    return parsed if parsed else _FALLBACK_VERSION

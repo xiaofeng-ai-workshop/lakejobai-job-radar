@@ -4,30 +4,22 @@
 
 ### AI 驱动的 BOSS 直聘智能求职助手 · Web 控制台 + CLI
 
-> 60+ 城市搜索 · 翻页扫描批量投递 · AI 接管聊天 · 自动交换微信/简历  
-> 简历优化 · 沟通建议 · HR 真实姓名/法人识别 · LLM 智能联动  
+> 60+ 城市搜索 · 翻页扫描批量投递 · AI 接管聊天 · 自动交换微信/简历
+> 简历优化 · 沟通建议 · HR 真实姓名/法人识别 · LLM 智能联动
 > Web 端日常操作 · CLI 端供 AI Agent 调用
 
 <br>
 
 [![Python](https://img.shields.io/badge/Python-≥3.10-3776AB?logo=python&logoColor=white&style=for-the-badge)](https://python.org)
 [![License](https://img.shields.io/badge/License-MIT-22c55e?style=for-the-badge)](LICENSE)
-[![CLI](https://img.shields.io/badge/CLI-18_Commands-ec4899?style=for-the-badge)](#-cli-命令)
-[![Web](https://img.shields.io/badge/Web-Dark_UI-8b5cf6?style=for-the-badge)](#-web-控制台)
+[![CLI](https://img.shields.io/badge/CLI-22_Commands-ec4899?style=for-the-badge)](docs/architecture/能力矩阵.md)
+[![Web](https://img.shields.io/badge/Web-Dark_UI-8b5cf6?style=for-the-badge)](#-三大用法入口)
 [![AI](https://img.shields.io/badge/AI-DeepSeek%20%7C%20OpenRouter%20%7C%20MiMo-3b82f6?style=for-the-badge)](#-ai-模型配置)
 [![PRs Welcome](https://img.shields.io/badge/PRs-Welcome-brightgreen?style=for-the-badge)](https://github.com/lake121380-source/lakejobai-job-radar/pulls)
 
 <br>
 
-[**快速开始**](#-快速开始) · [**Web 控制台**](#-web-控制台) · [**CLI 命令**](#-cli-命令) · [**核心能力**](#-核心能力) · [**AI 配置**](#-ai-模型配置) · [**API**](#-api-端点参考) · [**排障**](#-诊断与排障) · [**架构**](#-技术架构)
-
-<br>
-
-```
-$ lakejob search "AI Agent" --city 广州 --welfare "双休,五险一金"
-$ lakejob scan-apply --max-pages 5
-$ lakejob conversations
-```
+**你是哪种读者？** → [docs/README.md](docs/README.md) 文档分流入口
 
 </div>
 
@@ -48,17 +40,16 @@ $ lakejob conversations
 ## 💡 为什么用 lakejobai-job-radar
 
 | 传统流程 | lakejobai-job-radar |
-|----------|---------------------|
+|---|---|
 | 打开网页逐个搜索 | `lakejob search` 一行搜全国 |
 | 手动翻页看薪资 | 福利筛选一键过滤双休五险一金 |
-| 翻 5 页找 1 个合适的 | 「翻 5 页一键投递」自动扫描多页 |
+| 翻 5 页找 1 个合适的 | `lakejob scan-apply` 自动扫描多页 |
 | 看到重复公司还投递 | 公司去重 + 中缀/后缀变体模糊匹配 |
 | 不活跃 HR 的邀请浪费每日上限 | HR 活跃度抓取 + 自动跳过长期不活跃 |
 | 逐一点「立即沟通」 | 一键批量投递 + 进度条 + 取消按钮 |
-| 时刻盯手机回复 HR | AI 自动接管聊天（2-4 句/人格化） |
+| 时刻盯手机回复 HR | AI 自动接管聊天（人格化 / 触发关键词） |
 | HR 要微信/简历手动发 | 触发自动识别 + 走 BOSS 安全通道 |
-| 忘了跟谁聊过什么 | Web 控制台全记录 + 投递漏斗 |
-| 不会写招呼语 | 智能模式：AI 读 JD + 简历优化 → 3 痛点 + 效果付费话术 |
+| 不会写招呼语 | 智能模式：AI 读 JD + 简历优化 → 痛点话术 |
 | 不知道 HR 要聊啥 | AI 沟通建议：冰破话题 / 避雷 / 跟进 / 引导面试 |
 | 简历海投没回应 | AI 简历优化：JD 匹配差距 + 项目改写示例 |
 
@@ -69,7 +60,7 @@ $ lakejob conversations
 ## 📦 安装
 
 ```bash
-git clone https://github.com/lake121380-source/lakejobai-job-radar.git
+git clone https://github.com/xiaofeng-ai-workshop/lakejobai-job-radar.git
 cd lakejobai-job-radar
 pip install -e .
 playwright install firefox
@@ -77,16 +68,16 @@ playwright install firefox
 
 > `pip install -e .` 会同时安装 CLI 入口 `lakejob`；`playwright install firefox` 安装浏览器自动化内核。
 > **Windows 用户注意**：cmd/PowerShell 不支持 `#` 行内注释，请勿照抄带注释的命令，分条执行即可。
-> 若 `playwright install` 失败，参阅[诊断与排障](#-诊断与排障)。
+> 若 `playwright install` 失败，参阅 [诊断与排障](#-诊断与排障)。
 
-新手请先读 **[📖 使用指南（新手向）](docs/usage-guide.md)**：从安装、扫码登录到「指定城市+岗位采集 JD → 匹配度报告」的完整图文流程，以及常见报错的解法。
+新手请读 **[📖 使用指南（Web 控制台）](docs/usage/web-console.md)**：从安装、扫码登录到「指定城市+岗位采集 JD → 匹配度报告」的完整流程。
 
 ---
 
 ## 🚀 快速开始
 
 ```bash
-# 1. 启动后台服务
+# 1. 启动后台
 python boss_app.py --port 8010
 # 或 CLI 启动
 lakejob server --start --port 8010
@@ -105,203 +96,29 @@ CLI 极简流程：
 
 ```bash
 $ lakejob search "AI Agent" --city 广州 --welfare "双休,五险一金"
-$ lakejob scan-apply --max-pages 5     # 翻 5 页扫描投递 + 公司去重 + HR 过滤
-$ lakejob apply-batch                  # 投递所有待投递
-$ lakejob status                       # 看浏览器+今日统计
+$ lakejob collect "AI 测试" --city 武汉                       # 搜索 + 自动补齐 JD
+$ lakejob batch market-report --keywords FDE --city 武汉      # 出市场报告
+$ lakejob apply-batch                                          # 投递所有待投递
+$ lakejob status                                               # 看浏览器+今日统计
 ```
+
+**22 条命令清单**：[docs/architecture/能力矩阵.md](docs/architecture/能力矩阵.md)（按能力分组）· 运行时 `lakejob schema`
 
 ---
 
-## 📊 简历-JD 匹配报告（match_report.py）
+## 📚 三大用法入口
 
-批量采集目标岗位 JD 全文 → 与你的简历摘要逐岗比对 → 按匹配度排序输出报告 + 关键词缺口建议；未导入简历时自动进入**市场模式**（只统计 JD 热门技能词，不涉及简历）。
-
-```bash
-# 0. 首次使用先安装 Firefox 内核（Playwright 专用版，非日常浏览器，装一次即可）
-python -m playwright install firefox
-
-# 1. 登录（只需一次；命令行扫码或 Web 控制台扫码均可）
-python boss_firefox.py --login
-
-# 2. 导入简历文本（取前 3000 字，存入设置项 resume_summary；也可在 Web 设置页手填）
-python match_report.py --resume-file 我的简历.txt
-
-# 3. 采集 + 分析 + 出报告（无参数=全默认）
-python match_report.py
-#   默认: AI项目经理 @ 武汉, 每组合20条, 全局封顶50条
-
-# 自定义关键词与城市（参数均支持逗号分隔多值）
-python match_report.py --keywords "项目经理,AI产品经理,FDE" --city "武汉,深圳,广州"
-
-# 只分析库中已有 JD（跳过采集）
-python match_report.py --report-only
-
-# 零成本模式：不调 AI，纯关键词覆盖率分析
-python match_report.py --report-only --keyword-only
-```
-
-报告输出到项目 `reports/` 目录，文件名格式 `xx年xx月xx日-xx岗位（xx城市）.md`：
-
-- **市场热词报告**（无简历时）：热门技能 TOP30（岗位数+占比+类别）、分类视图、岗位样本
-- **匹配报告**（导入简历后）：① 匹配度排名表（分数/结论/岗位/公司/薪资/差距）② 每岗位详情（关键技能、差距、投递建议、岗位链接）③ 关键词缺口分析 — JD 高频出现但简历未提及的技能，按频次排序（🔴≥10 / 🟡≥5 / 🟢）
-
-### search_kw：岗位归属隔离
-
-每条入库岗位都记下**它是用哪个关键词搜出来的**（`applications.search_kw`），出报告时按该字段隔离——**一份报告只分析自己那个 kw 的岗位**。库里同时存了 `AI项目经理` / `项目经理` / `AI测试` / `FDE` 等多个方向时不隔离，统计和打分会被别的方向稀释。
-
-**宽词包含窄词（方向性，不可反向）**：一个 JD 可能被多个 kw 命中，`AI项目经理` 的 JD 同时也满足「项目经理」的语义，反过来不成立。所以跑宽词时会自动把窄词的 JD 纳入：
-
-| 跑这个 kw | 纳入的 search_kw 池 |
+| 场景 | 文档 |
 |---|---|
-| `项目经理` | `项目经理` + `AI项目经理` |
-| `AI项目经理` | `AI项目经理`（不倒吞宽词） |
-| `AI测试` / `FDE` | 各自独立（平行词互不交叉） |
+| 👤 日常 Web 投简历 / 看聊天 | [docs/usage/web-console.md](docs/usage/web-console.md) |
+| 🤖 AI Agent 实时调用 CLI | [docs/usage/cli-agent.md](docs/usage/cli-agent.md) · [SKILL.md](SKILL.md) |
+| ⏰ 定时任务 / 批处理 / 跑日报 | [docs/usage/cli-batch.md](docs/usage/cli-batch.md) |
 
-```bash
-# 推荐: 一个 kw 一份报告(软件向过滤默认开启, 无需加参数)
-python match_report.py --report-only --market --keywords "FDE"
-python match_report.py --report-only --market --keywords "AI测试"
-
-# --search-kw 显式指定分析方向(none = 关隔离, 分析全库)
-python match_report.py --report-only --keywords "AI项目经理" --search-kw "项目经理"
-
-# --include-non-tech 把建筑/制造/金融/政务等非软件岗也纳入(默认已过滤)
-python match_report.py --report-only --market --keywords "项目经理" --include-non-tech
-```
-
-> 同名报告**直接覆盖**，重跑即得最新结果。
-> 存量数据 `search_kw` 为空或归类错时，用一次性脚本按标题重归类：`python scripts/refine_search_kw.py`（预览）/ 加 `--apply` 写库。
-
-说明：
-
-- 采集数量规则：每个「城市×关键词」组合各采 `--per-query` 条（默认 20），全局累计到 `--max-total` 停（默认 50，0=不限）
-- 配置 AI Key 后逐岗 LLM 智能打分，结果缓存于 `.boss_profile/match_cache.json`（简历变更后自动失效，不重复计费）；未配置则自动降级为关键词覆盖分析
-- 打分时简历摘要会发送至所配置的 AI 服务商，介意可使用 `--keyword-only` 模式（完全不调 AI）
-- 其他参数：`--limit`（分析最近 N 条，默认 500）、`--refresh`（强制重新采集已有岗位）
-
-> 新手请先读 **[📖 使用指南](docs/usage-guide.md)**，含分步流程与 FAQ。
-
----
-
-## 💻 Web 控制台
-
-> 深色科技感（Vercel / Raycast 风格）单文件 SPA，无构建步骤、无外部 CDN。
-
-### 主要功能
-
-- **🔍 岗位搜索** — 60+ 城市分组、薪资/经验/学历/规模/融资阶段多维筛选、福利关键词过滤、批量关键词一行一个
-- **🃏 两列卡片视图** — 标题/薪资/公司/城市/状态/HR 活跃度一目了然
-  - 🏛 **法人识别**：HR 姓名 == 法人时自动标 `法人直聘`
-  - 🏢 公司信息：@公司名 · 规模 · 行业
-  - 📍 区域细化：城市 · 区 · 商圈
-  - 📝 JD 摘要：前 120 字
-  - ⏱ HR 活跃度三色标签（绿/橙/红）
-- **🚀 一键投递 / 翻 5 页** — 进度条带 shimmer 扫光动画，可中途取消
-- **📊 投递漏斗** — 待投递 → 已投递 → HR 回复 → 面试 4 步可视化
-- **💬 微信风格聊天** — 头像气泡布局、AI 代发小角标、未读小红点、顶部「我·AI代发」标签右对齐
-- **🧠 AI 三大智能体**：
-  - **岗位分析** — 匹配度百分比 + 关键技能 + 差距建议 + 决策（值得投/谨慎/放弃）+ 风险点 + 建议问题
-  - **简历优化** — 核心结论 + JD 核心要求 + 匹配差距 + 关键词 + 项目改写示例 + 立即行动清单
-  - **沟通建议** — 冰破话题 + 避雷点 + 跟进话术 + 引导面试 + 沟通风格
-- **🔄 24h 智能缓存** — 三个 AI 端点均带 24h 持久化缓存，避免重复消耗 token
-- **📋 一键复制** — 两个 AI 弹窗均支持「📋 复制」按钮，一键导出为 Markdown 纯文本
-- **⚙️ 设置面板** — AI 多平台（DeepSeek/OpenRouter/小米 MiMo/自定义）、招呼语模板/智能模式、HR 不活跃阈值、公司去重开关
-
-### 键盘可访问 & 移动端适配
-
-`:focus-visible` 焦点环、响应式布局（窄屏侧栏自动收起为图标列、岗位卡片单列、统计/漏斗 2 列）。
-
----
-
-## 🛠️ CLI 命令
-
-安装后即获 `lakejob` 命令，stdout 仅输出 JSON，AI Agent 友好。
-
-### 18 条命令
-
-| 命令 | 说明 | 示例 |
-|------|------|------|
-| `lakejob search` | 搜索岗位 | `lakejob search "AI Agent" --city 广州 --welfare "双休,五险一金"` |
-| `lakejob scan` | 翻页扫描（不投递） | `lakejob scan --max-pages 3` |
-| `lakejob scan-apply` | 翻页扫描投递（公司去重 + HR 过滤） | `lakejob scan-apply --max-pages 5` |
-| `lakejob status` | 浏览器状态 + 今日统计 | `lakejob status` |
-| `lakejob stats` | 投递转化漏斗 | `lakejob stats` |
-| `lakejob jobs` | 岗位列表 | `lakejob jobs --status pending --limit 10` |
-| `lakejob apply` | 投递单个 | `lakejob apply <job_url>` |
-| `lakejob apply-batch` | 批量投递待投递 | `lakejob apply-batch` |
-| `lakejob conversations` | HR 会话列表 | `lakejob conversations` |
-| `lakejob chat` | 查看聊天记录 | `lakejob chat 1` |
-| `lakejob send` | 手动发消息 | `lakejob send 1 --msg "你好"` |
-| `lakejob analyze` | AI 分析岗位匹配度 | `lakejob analyze <job_url> --title "AI开发"` |
-| `lakejob shortlist` | 候选池增删查 | `lakejob shortlist list` |
-| `lakejob login` | 触发扫码登录 | `lakejob login` |
-| `lakejob schema` | 输出工具描述 JSON | `lakejob schema` |
-| `lakejob doctor` | 环境诊断 | `lakejob doctor` |
-| `lakejob version` | 版本号 | `lakejob version` |
-| `lakejob server` | 管理后台服务 | `lakejob server --start` |
-
-### 输出格式
-
-```json
-{
-  "ok": true,
-  "command": "search",
-  "data": [{ "title": "AI开发", "company": "XX科技", "salary": "20-30K" }],
-  "pagination": { "page": 1, "has_more": true, "total": 15 },
-  "error": null
-}
-```
-
-- `stdout` — 仅 JSON
-- `stderr` — 日志/进度
-- exit `0` 成功，exit `1` 失败
-
-### AI Agent 集成
-
-```bash
-# 1. 获取工具清单
-$ lakejob schema
-
-# 2. 检查登录
-$ lakejob status
-# → {"ok": true, "data": {"browser_running": true}}
-
-# 3. 搜索岗位
-$ lakejob search "Golang" --city 北京
-# → {"ok": true, "data": [...], "total": 23}
-
-# 4. 翻页扫描投递
-$ lakejob scan-apply --max-pages 5
-```
-
-> 详细集成指南见 [SKILL.md](SKILL.md)
-
----
-
-## 🌟 核心能力
-
-| 功能 | Web | CLI |
-|------|:--:|:--:|
-| 🔍 60+ 城市搜索 + 福利筛选 | ✅ | ✅ |
-| 🚀 一键批量投递 + 进度条 + 取消 | ✅ | ✅ |
-| 📄 翻页扫描投递（默认 5 页） | ✅ | ✅ |
-| 🏢 公司去重（中缀/后缀变体模糊匹配） | ✅ | ✅ |
-| ⏱ HR 活跃度抓取 + 跳过长期不活跃 | ✅ | ✅ |
-| 👤 HR 真实姓名/头衔/活跃度 | ✅ | — |
-| 🏛 法人识别 + 法人直聘标签 | ✅ | — |
-| 🧠 AI JD 分析（匹配度+技能+差距+决策+风险） | ✅ | ✅ |
-| 📊 简历-JD 批量匹配报告（采集+排序+关键词缺口） | — | ✅ |
-| 🏷 search_kw 岗位归属隔离（多方向数据互不污染） | ✅ | ✅ |
-| 📋 AI 简历优化（24h 缓存 + 项目改写） | ✅ | — |
-| 💬 AI 沟通建议（24h 缓存 + 话题方向） | ✅ | — |
-| 🤖 AI 自动回复（多平台模型） | ✅ | — |
-| 🔄 LLM 联动（招呼语参考简历优化） | ✅ | — |
-| 📱 自动交换微信/简历/电话 | ✅ | — |
-| 💬 微信风格聊天界面 | ✅ | — |
-| 📊 投递转化漏斗 | ✅ | ✅ |
-| 📌 本地候选池 | ✅ | ✅ |
-| 🩺 环境诊断 | — | ✅ |
-| 🧩 AI Agent 集成 | — | ✅ |
+**架构与能力**：
+- [docs/architecture/调用面架构.md](docs/architecture/调用面架构.md) — Web / CLI 适配器拆分
+- [docs/architecture/架构重组方案.md](docs/architecture/架构重组方案.md) — P0~P5 决策与 ADR
+- [docs/architecture/能力矩阵.md](docs/architecture/能力矩阵.md) — 12 能力 × 22 命令矩阵（由注册表派生）
+- [docs/architecture/能力盘点.md](docs/architecture/能力盘点.md) — 现有能力盘点
 
 ---
 
@@ -310,180 +127,45 @@ $ lakejob scan-apply --max-pages 5
 设置页选平台 → 自动填 Base URL 和模型列表 → 填 Key 即可。
 
 | 平台 | 自动填充 |
-|------|:--:|
+|---|:---:|
 | DeepSeek | ✅ |
 | OpenRouter | ✅ |
 | 小米 MiMo | ✅ |
 | 自定义（任意 OpenAI 兼容 API） | — |
 
-### 🧠 三个 AI 智能体
+### 三个 AI 智能体
 
-#### 1️⃣ AI 岗位分析 — `/api/jobs/analyze`
+1. **AI 岗位分析**（`/api/jobs/analyze`）— 匹配度百分比 + 关键技能 + 差距建议 + 决策 + 风险点 + 建议问题
+2. **AI 简历优化**（`/api/jobs/optimize-resume`）— JD 核心要求 + 匹配差距 + 项目改写示例 + 24h 缓存
+3. **AI 沟通建议**（`/api/jobs/chat-suggestion`）— 冰破话题 + 避雷 + 跟进 + 引导面试 + 24h 缓存
 
-基于 JD + 简历摘要 + 公司信息，输出：
-
-```json
-{
-  "match_score": 75,
-  "summary": "匹配度高",
-  "decision": "worth_apply",
-  "matched_skills": ["Python", "FastAPI", "PostgreSQL"],
-  "missing_skills": ["Kubernetes"],
-  "reasons": ["技能栈高度吻合", "公司处于上升期"],
-  "risks": ["薪资可能低于预期", "加班强度需确认"],
-  "suggested_questions": ["团队规模？", "晋升机制？"]
-}
-```
-
-#### 2️⃣ AI 简历优化 — `/api/jobs/optimize-resume`
-
-针对 JD 给出 6 大维度优化建议，**24h 缓存 + DB 持久化**：
-
-- 💡 一句话核心结论
-- 🎯 JD 核心要求
-- ⚠ 匹配差距（最需要补的方向）
-- ✏️ 优化建议（按模块分卡片，含 当前/建议/原因）
-- 🔑 建议加入的关键词
-- 📝 项目改写示例
-- ✅ 立即行动清单
-
-#### 3️⃣ AI 沟通建议 — `/api/jobs/chat-suggestion`
-
-针对 HR 个性化沟通策略，**24h 缓存 + DB 持久化**：
-
-- 💬 冰破话题（5 个不同角度 + 怎么聊 + 具体话术）
-- ⚠ 踩雷避坑（千万别说的）
-- 📌 跟进话术（对方不回复怎么优雅跟进）
-- ✅ 引导面试（如何把对话推向面试）
-- 💡 沟通风格（语气/态度建议）
-
-#### 智能招呼语联动
-
-打招呼语生成时**自动注入简历优化结果**，使首条招呼语紧扣 JD 与简历匹配点：
-
-```
-[之前] 你好，我对贵公司的 AI Agent 岗位很感兴趣...
-[联动后] 你好，我方向是 AI Agent——LLM 工具调用、RAG 检索、Agent 编排...（参考简历优化结果中的关键词）
-```
-
-### 智能招呼语模式
-
-切到「智能（AI 读 JD）」后，AI 会根据岗位描述自动生成 3 个痛点 + 效果付费话术，例如：
-
-> 老板，我的方向是【AI 运营】方向——【智能客服搭建】、【私域 SOP 沉淀】、【数据看板搭建】，按效果付费，做不到不拿底薪，聊聊？
-
-提示词可在设置页「智能跟进 Prompt」自定义。
+智能招呼语模式：AI 读 JD + 自动注入简历优化结果 → 3 痛点 + 效果付费话术。提示词可在设置页自定义。
 
 ---
 
-## 📁 项目结构
+## 🏗️ 技术架构（概览）
 
 ```
-├── boss_app.py              # FastAPI Web 后端
-├── boss_automation.py       # 自动化投递 + 聊天 + 发简历/微信
-├── boss_company.py          # 公司画像聚合
-├── boss_firefox.py          # BOSS 搜索 + 详情 XHR + 福利筛选
-├── boss_geo.py              # 城市/区/规模 BOSS 编码映射
-├── boss_replier.py          # AI 回复 + 招呼语 + 简历优化上下文
-├── boss_state.py            # SQLite 数据持久化
-├── match_report.py          # 简历-JD 匹配报告（采集+分析+关键词缺口）
-├── scripts/                 # 一次性维护脚本（存量数据清洗等）
-│   └── refine_search_kw.py  #   按标题重写 search_kw, 修正岗位归属错位
-├── pyproject.toml           # 打包 + CLI 入口
-├── lakejob_cli/             # CLI (18 命令)
-│   ├── cli.py / client.py / output.py / schema.json
-├── static/dashboard.html    # Web 前端 (单文件 SPA)
-├── interview/               # 面试问答子模块
-├── SKILL.md                 # Agent 集成指南
-├── CHANGELOG.md             # 版本变更
-├── CHANGES.md               # 优化变更说明
-└── LICENSE
-```
-
----
-
-## 🔌 API 端点参考
-
-<details>
-<summary>点击展开完整 API 列表</summary>
-
-### 岗位
-
-| 方法 | 端点 | 说明 |
-|------|------|------|
-| `POST` | `/api/jobs/search` | 搜索岗位 |
-| `GET` | `/api/jobs` | 岗位列表（支持 `?status=&limit=`） |
-| `POST` | `/api/jobs/apply` | 投递单个 |
-| `POST` | `/api/jobs/apply-batch` | 批量投递待投递 |
-| `POST` | `/api/jobs/scan-and-apply` | 翻页扫描投递 |
-| `POST` | `/api/jobs/{id}/skip` | 跳过 |
-| `POST` | `/api/jobs/analyze` | AI JD 分析（带 decision/risks） |
-| `POST` | `/api/jobs/optimize-resume` | AI 简历优化（24h 缓存） |
-| `POST` | `/api/jobs/chat-suggestion` | AI 沟通建议（24h 缓存） |
-
-### 候选池
-
-| 方法 | 端点 | 说明 |
-|------|------|------|
-| `GET` | `/api/shortlists` | 候选池 |
-| `POST` | `/api/shortlists` | 添加 |
-| `DELETE` | `/api/shortlists/{id}` | 取消 |
-
-### 聊天
-
-| 方法 | 端点 | 说明 |
-|------|------|------|
-| `GET` | `/api/conversations` | 会话列表 |
-| `GET` | `/api/conversations/{id}/messages` | 消息记录 |
-| `POST` | `/api/conversations/{id}/send` | 手动发消息 |
-| `POST` | `/api/conversations/{id}/sync` | 同步会话 |
-| `POST` | `/api/conversations/{id}/pause` | 暂停 AI 自动回复 |
-| `POST` | `/api/conversations/{id}/resume` | 开启 AI 自动回复 |
-| `GET` | `/api/wechat-exchanges` | 已交换的微信记录 |
-
-### 系统
-
-| 方法 | 端点 | 说明 |
-|------|------|------|
-| `GET` | `/api/status` | 浏览器状态 |
-| `GET` | `/api/stats` | 投递漏斗 |
-| `GET` | `/api/doctor` | 环境诊断 |
-| `GET` | `/api/settings` | 读取设置 |
-| `PUT` | `/api/settings` | 更新设置 |
-| `POST` | `/api/system/start` | 启动浏览器 |
-| `POST` | `/api/system/stop` | 停止 |
-| `POST` | `/api/system/relogin` | 重新扫码 |
-| `POST` | `/api/system/heartbeat` | 心跳检测 |
-| `POST` | `/api/system/navigate-chat` | 导航到聊天页 |
-| `WS` | `/ws` | 实时推送 |
-
-</details>
-
----
-
-## 🏗️ 技术架构
-
-```
-Web 浏览器                  FastAPI                     BOSS 直聘
-┌──────────┐  WebSocket   ┌──────────────┐  Playwright  ┌──────────────┐
-│dashboard │◄────────────►│  boss_app.py  │◄────────────►│  zhipin.com   │
-│  .html   │  HTTP/REST   │               │  Firefox     │               │
-└──────────┘              │  automation   │              └──────────────┘
-                          │  replier ─────────────────►│  AI API       │
-                          │  state ─────► SQLite       └──────────────┘
-                          └──────────────┘
-                  lakejob CLI ──► HTTP 客户端 ──► FastAPI
+Web 浏览器                  FastAPI (boss_app.py)            BOSS 直聘
+┌──────────┐  WebSocket   ┌───────────────────┐  Playwright  ┌────────┐
+│dashboard │◄────────────►│  + core/*         │◄────────────►│zhipin  │
+│  .html   │  HTTP/REST   │  (scrape/analyze  │  Firefox     │  .com  │
+└──────────┘              │   report/store)   │              └────────┘
+                          │                   │
+                  lakejob CLI ──► httpx ──► boss_app.py (8010)
 ```
 
 | 层级 | 选型 |
-|------|------|
+|---|---|
 | 后端 | Python ≥ 3.10 + FastAPI |
 | 浏览器 | Playwright + Firefox 持久化 Profile |
-| 数据库 | SQLite (WAL) |
+| 数据库 | SQLite (WAL + busy_timeout) |
 | 前端 | 单文件 HTML + Vanilla JS + WebSocket（无构建无 CDN） |
 | CLI | Click + httpx + JSON 信封 |
 | AI | OpenAI Chat Completions 兼容 API |
 | 风控绕开 | `page.evaluate(fetch)` 浏览器内调用，自动带 cookie/referer |
+
+完整架构与决策：[docs/architecture/](docs/architecture/)
 
 ---
 
@@ -494,11 +176,8 @@ lakejob doctor             # 一键诊断（环境/浏览器/DB/网络）
 lakejob status             # 浏览器运行状态
 ```
 
-<details>
-<summary>常见问题</summary>
-
 | 问题 | 解决 |
-|------|------|
+|---|---|
 | 端口被占用 | `lakejob server --port 8015` |
 | 浏览器启动失败 | `playwright install firefox --force` |
 | 登录过期 | Web 设置页点「重新扫码登录」 |
@@ -510,40 +189,6 @@ lakejob status             # 浏览器运行状态
 | 投递全部被跳过 | 检查公司去重/HR 不活跃过滤是否过严 |
 | 报告里混进别的岗位的 JD | 老数据 `search_kw` 归类错，跑 `python scripts/refine_search_kw.py --apply` 后删旧报告重跑 |
 | 重复发同一家公司 | 自动去重已开启，仍出现请检查公司名是否被规范化 |
-
-</details>
-
----
-
-## ⚙️ 配置
-
-### Web 设置项
-
-| 设置 | 说明 |
-|------|------|
-| 招呼语模板 | 投递时自动发送（`{job_title}` 占位） |
-| 招呼语模式 | 固定模板 / 智能（AI 读 JD） |
-| AI 回复风格 | professional / casual / enthusiastic |
-| 每日投递上限 | 1-30，默认 15 |
-| 回复间隔 | 30-120 秒随机延迟 |
-| 会话冷却 | 同一会话回复最小间隔（秒） |
-| 搜索关键词 | 一行一个，批量搜索按序遍历 |
-| 简历摘要 | AI 生成回复素材 + 简历优化依据 |
-| HR 不活跃阈值 | 超过 N 天未活跃自动跳过（默认 7） |
-| 公司去重 | 同一公司只投递一次（默认开启） |
-| AI 配置 | 平台 / Key / Base URL / 模型 |
-
-### 数据库表
-
-启动时自动建表（`ALTER TABLE` 兼容旧库）：
-
-- `applications` — 投递记录（含 `search_kw` 入库关键词 / `hr_active` / `hr_active_label` / `hr_active_days` / `company_id` / `company_size` / `industry` / `legal_rep` / `is_boss` / `area_district` / `business_district` / `optimize_result` / `optimize_at` / `chat_suggestion_result` / `chat_suggestion_at`）
-- `conversations` — HR 会话（含 `hr_wechat` / `wechat_shared_at` / `interest_level`）
-- `messages` — 聊天消息
-- `companies` — 公司信息缓存（24h 复用）
-- `shortlists` — 候选池
-- `daily_stats` — 每日统计
-- `settings` — KV 配置
 
 ---
 
@@ -562,13 +207,10 @@ lakejob status             # 浏览器运行状态
 
 ---
 
-## 📋 版本与已知限制
+## 📑 版本
 
-当前版本（v4.1）：
-- 后端：完整支持 3 个 AI 端点（`/api/jobs/analyze`、`/api/jobs/optimize-resume`、`/api/jobs/chat-suggestion`），均带 24h DB 缓存
-- 前端 dashboard.html：合并 PR #3 后整体重写，**「简历优化」「沟通建议」弹窗 UI 暂未对接**，需自行调用 API 或后续补回
-- `boss_geo.py`（中文区名→BOSS code 映射）保留但未被搜索流程引用（PR 端用前端直接传 code 的新方式）
-- 详见 [CHANGELOG.md](CHANGELOG.md) 的 v4.1 节
+包版本以 [`pyproject.toml`](pyproject.toml) 为**唯一来源**（运行时 `core.config.get_version()` 读取）。
+完整变更历史：[docs/dev/changelog.md](docs/dev/changelog.md)
 
 ---
 
