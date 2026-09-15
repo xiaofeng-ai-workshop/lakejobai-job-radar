@@ -341,7 +341,7 @@ def shortlist_cmd(action, job_url, title, company, sid):
 @main.command("collect")
 @click.argument("keywords")
 @click.option("--city", default="武汉", help="城市名，逗号分隔可多个")
-@click.option("--count", type=int, default=60, help="每个 城市×关键词 组合采集条数")
+@click.option("--count", type=int, default=20, help="每个 城市×关键词 组合采集条数上限")
 @click.option("--no-details", is_flag=True, help="只采集岗位卡片(不含JD全文)，不补齐详情")
 def collect_cmd(keywords, city, count, no_details):
     """采集岗位（CLI 脚本模式 → Web API，不自开浏览器）。搜索后自动补齐 JD 全文。"""
@@ -359,7 +359,11 @@ def collect_cmd(keywords, city, count, no_details):
             saved_total += saved
             click.echo(f"  [搜索] {kw} @ {c}: 入库 {saved}", err=True)
     if not no_details:
-        resp = client.fetch_details(mode="empty", limit=max(200, count * len(kws) * len(cities) * 4))
+        if saved_total <= 0:
+            click.echo("  [补齐JD] 本次无新增岗位, 跳过", err=True)
+        else:
+            # 只补本次入库的量, 不再扫历史空 JD (防止一次几百个详情请求触发风控)
+            resp = client.fetch_details(mode="empty", limit=saved_total)
         if resp.is_error:
             output.emit(output.fail("collect", f"fetch-details 失败: HTTP {resp.status_code}"))
             return

@@ -38,4 +38,4 @@ ignore = ["E501"]
 testpaths = ["tests"]
 
 [tool.hatch.build.targets.wheel]
-packages = ["lakejob_cli"]
+packages = ["cli", "core", "web"]

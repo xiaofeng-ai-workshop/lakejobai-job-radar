@@ -12,7 +12,6 @@ from boss_state import get_all_settings, set_setting
 
 
 from web.deps import (
-    automation, monitor_task, ws_clients, monitor_paused,
     _run_pw, broadcast_ws, _playwright_executor,
     CITY_MAP, DISTRICTS,
     get_automation, set_automation,

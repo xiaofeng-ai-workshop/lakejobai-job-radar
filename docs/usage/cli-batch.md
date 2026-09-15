@@ -5,14 +5,34 @@
 
 ---
 
+## 零、工作目录
+
+**本节所有命令均在项目根目录执行**（包含 `pyproject.toml`、`cli/`、`web/` 的目录）。
+
+```bash
+cd lakejobai-job-radar
+```
+
+---
+
 ## ⚠️ 重要前提
 
 CLI 批处理模式**不开浏览器**——所有浏览器操作经 Web 后端委托。Web 服务必须保持运行：
 
 ```bash
-lakejob server --start --port 8010 &  # 首选 CLI 模式；底层 = python -m web.main
+lakejob server --start --port 8010    # 首选 CLI 模式；后台启动，底层 = python -m web.main
 # 等价 Python 命令（CLI 不可用时）：
 # python -m web.main --port 8010
+# Windows 也可双击项目根目录的 start.bat
+```
+
+**站点管理**（CLI 一行）：
+
+```bash
+lakejob server               # 查状态（running / not running）
+lakejob server --stop        # 停止（精确杀 web.main 进程）
+lakejob restart              # 重启（杀 + 起）
+# Windows 一键：双击 stop.bat
 ```
 
 - **浏览器单例锁**在 Web 进程内，CLI 提交任务若撞上 Web 操作会收到 **409 busy**

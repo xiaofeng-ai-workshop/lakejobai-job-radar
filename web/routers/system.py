@@ -3,6 +3,12 @@
 全部端点：19 条。
 """
 
+import asyncio
+import json
+import re
+from pathlib import Path
+from urllib.parse import quote_plus
+
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
@@ -10,21 +16,22 @@ from typing import Optional, List
 from web import deps
 from boss_state import (get_setting, set_setting, list_active_conversations,
     count_filtered_applications, get_total_application_count,
-    count_applied_applications, get_daily_limit, count_hours_replied_in_range)
+    count_applied_applications, get_daily_limit, count_hours_replied_in_range,
+    get_today_application_count, get_today_pending_count, get_daily_stats,
+    list_applications, count_interest_level)
 from boss_automation import BossAutomation
+from boss_firefox import pause
 from boss_replier import generate_greeting
 from core.scrape import browser_session, BrowserBusy, BrowserDailyLimit
-from web.deps import _playwright_executor
 from fastapi import WebSocket, WebSocketDisconnect
 
 
 from web.deps import (
-    automation, monitor_task, ws_clients, monitor_paused,
     _run_pw, broadcast_ws, _playwright_executor,
     CITY_MAP, DISTRICTS,
     get_automation, set_automation,
     is_monitor_paused, set_monitor_paused,
-    set_monitor_task, get_ws_clients,
+    set_monitor_task, get_ws_clients, chat_monitor_loop,
 )
 
 
@@ -53,36 +60,32 @@ class CompanyCheckRequest(BaseModel):
 
 async def _scrape_company_page(company: str, company_id: str = ""):
     """BOSS 公司详情页抓取, 简化版, 单页能拿的字段都拿."""
-    if not automation or automation.page is None:
+    if not deps.automation or deps.automation.page is None:
         return None
-    try:
-        from boss_firefox import BossScraper
-        scraper = BossAutomation.__mro__[1] if hasattr(BossAutomation, "__mro__") else BossScraper
-    except Exception:
-        scraper = None
+    from boss_firefox import BossScraper  # noqa: F401  (保留导入，供后续扩展兜底解析)
 
     if not company_id:
         # 简化: 没 company_id 就走 BOSS 搜索, 拿第一条匹配公司的链接
         try:
             kw = company
             url = f"https://www.zhipin.com/web/geek/job?query={quote_plus(kw)}"
-            automation.page.goto(url, wait_until="domcontentloaded", timeout=20000)
+            deps.automation.page.goto(url, wait_until="domcontentloaded", timeout=20000)
             pause(2, 3)
-            company_link = automation.page.locator('a[href*="/gongsi/"]').first
+            company_link = deps.automation.page.locator('a[href*="/gongsi/"]').first
             if company_link:
                 href = company_link.get_attribute("href") or ""
                 m = re.search(r"/gongsi/([a-zA-Z0-9_\-]+)\.html", href)
                 if m:
                     company_id = m[1]
                     # 进入公司详情页
-                    automation.page.goto(f"https://www.zhipin.com{href}", wait_until="domcontentloaded", timeout=20000)
+                    deps.automation.page.goto(f"https://www.zhipin.com{href}", wait_until="domcontentloaded", timeout=20000)
                     pause(2, 3)
         except Exception as e:
             print(f"  ⚠️ 找 company_id 失败: {e}")
             return None
     else:
         try:
-            automation.page.goto(f"https://www.zhipin.com/gongsi/{company_id}.html", wait_until="domcontentloaded", timeout=20000)
+            deps.automation.page.goto(f"https://www.zhipin.com/gongsi/{company_id}.html", wait_until="domcontentloaded", timeout=20000)
             pause(2, 3)
         except Exception as e:
             print(f"  ⚠️ 打开公司页失败: {e}")
@@ -90,7 +93,7 @@ async def _scrape_company_page(company: str, company_id: str = ""):
 
     # 从 DOM 抓取
     try:
-        info = automation.page.evaluate("""() => {
+        info = deps.automation.page.evaluate("""() => {
             const body = document.body.innerText || '';
             const lines = body.split('\\n').map(s => s.trim()).filter(Boolean);
             const result = { industry: '', scale: '', stage: '', founded: '', employee_count: '', open_positions: [] };
@@ -127,12 +130,12 @@ async def _scrape_company_page(company: str, company_id: str = ""):
 
 @router.get("/api/status")
 def get_status():
-    browser_ok = automation is not None and automation.page is not None
+    browser_ok = deps.automation is not None and deps.automation.page is not None
     return {
         "browser_running": browser_ok,
         "auto_reply_enabled": get_setting("auto_reply_enabled", "false") == "true",
-        "monitor_running": monitor_task is not None and not monitor_task.done(),
-        "monitor_paused": monitor_paused,
+        "monitor_running": deps.monitor_task is not None and not deps.monitor_task.done(),
+        "monitor_paused": deps.monitor_paused,
         "today_applications": get_today_application_count(),
         "active_conversations": len(list_active_conversations()),
         "daily_stats": get_daily_stats(),
@@ -177,7 +180,7 @@ def doctor():
     import sys as _sys
 
     try:
-        _sys.path.insert(0, str(Path(__file__).parent / "interview"))
+        _sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "interview"))
         from llm_client import _load_ai_config
 
         cfg = _load_ai_config()
@@ -185,7 +188,7 @@ def doctor():
     except Exception:
         ai_key_ok = False
 
-    browser_ok = automation is not None and automation.page is not None
+    browser_ok = deps.automation is not None and deps.automation.page is not None
     checks = {
         "python": {"ok": True, "detail": _sys.version.split()[0]},
         "browser": {"ok": browser_ok, "detail": "运行中" if browser_ok else "未启动"},
@@ -203,7 +206,7 @@ def doctor():
 
 @router.post("/api/system/start")
 async def start_automation():
-    if automation is not None and automation.page is not None:
+    if deps.automation is not None and deps.automation.page is not None:
         return {"status": "already_started"}
 
     # 在后台线程启动浏览器，避免阻塞事件循环
@@ -213,17 +216,17 @@ async def start_automation():
         return a
 
     try:
-        web.deps.automation = await _run_pw(_do_start)
+        deps.automation = await _run_pw(_do_start)
     except Exception as e:
-        web.deps.automation = None
+        deps.automation = None
         return {"status": "error", "message": f"浏览器启动失败: {e}"}
 
-    if automation is None or automation.page is None:
-        web.deps.automation = None
+    if deps.automation is None or deps.automation.page is None:
+        deps.automation = None
         return {"status": "error", "message": "浏览器启动后页面为空，请重试"}
 
-    if monitor_task is None or monitor_task.done():
-        web.deps.monitor_task = asyncio.create_task(chat_monitor_loop())
+    if deps.monitor_task is None or deps.monitor_task.done():
+        deps.monitor_task = asyncio.create_task(chat_monitor_loop())
     await broadcast_ws({"type": "system", "event": "started"})
     return {"status": "started"}
 
@@ -233,19 +236,19 @@ async def start_automation():
 
 @router.post("/api/system/stop")
 async def stop_automation():
-    if monitor_task and not monitor_task.done():
-        monitor_task.cancel()
-        web.deps.monitor_task = None
-    if automation:
+    if deps.monitor_task and not deps.monitor_task.done():
+        deps.monitor_task.cancel()
+        deps.monitor_task = None
+    if deps.automation:
         try:
-            await _run_pw(automation._save_state)  # 正常关闭时保存登录态
+            await _run_pw(deps.automation._save_state)  # 正常关闭时保存登录态
         except Exception:
             pass
         try:
-            await _run_pw(automation.close)
+            await _run_pw(deps.automation.close)
         except Exception:
             pass
-        web.deps.automation = None
+        deps.automation = None
     await broadcast_ws({"type": "system", "event": "stopped"})
     return {"status": "stopped"}
 
@@ -256,15 +259,15 @@ async def stop_automation():
 @router.post("/api/system/relogin")
 async def relogin():
     """重新登录 BOSS直聘。会打开浏览器让用户扫码。"""
-    if monitor_task and not monitor_task.done():
-        monitor_task.cancel()
-        web.deps.monitor_task = None
-    if automation:
+    if deps.monitor_task and not deps.monitor_task.done():
+        deps.monitor_task.cancel()
+        deps.monitor_task = None
+    if deps.automation:
         try:
-            await _run_pw(automation.close)
+            await _run_pw(deps.automation.close)
         except Exception:
             pass
-        web.deps.automation = None
+        deps.automation = None
 
     def _do_relogin():
         a = BossAutomation(headless=False)
@@ -274,17 +277,17 @@ async def relogin():
         return a
 
     try:
-        web.deps.automation = await _run_pw(_do_relogin)
+        deps.automation = await _run_pw(_do_relogin)
     except Exception as e:
-        web.deps.automation = None
+        deps.automation = None
         return {"status": "error", "message": f"登录失败: {e}"}
 
-    if automation is None or automation.page is None:
-        web.deps.automation = None
+    if deps.automation is None or deps.automation.page is None:
+        deps.automation = None
         return {"status": "error", "message": "登录后页面异常，请重试"}
 
-    if monitor_task is None or monitor_task.done():
-        web.deps.monitor_task = asyncio.create_task(chat_monitor_loop())
+    if deps.monitor_task is None or deps.monitor_task.done():
+        deps.monitor_task = asyncio.create_task(chat_monitor_loop())
     await broadcast_ws({"type": "system", "event": "relogin_ok"})
     return {"status": "ok", "message": "扫码登录成功"}
 
@@ -295,11 +298,11 @@ async def relogin():
 @router.post("/api/system/heartbeat")
 async def manual_heartbeat():
     """手动心跳保活。"""
-    if not automation or automation.page is None:
+    if not deps.automation or deps.automation.page is None:
         raise HTTPException(status_code=503, detail="浏览器未启动")
     try:
         async with browser_session("heartbeat"):
-            alive = await _run_pw(automation.heartbeat)
+            alive = await _run_pw(deps.automation.heartbeat)
     except BrowserBusy:
         raise HTTPException(status_code=409, detail="浏览器正忙，请稍后重试")
     except BrowserDailyLimit:
@@ -314,7 +317,7 @@ async def manual_heartbeat():
 
 @router.post("/api/monitor/pause")
 async def pause_monitor():
-    web.deps.monitor_paused = True
+    deps.monitor_paused = True
     await broadcast_ws({"type": "monitor_paused"})
     return {"status": "paused"}
 
@@ -324,7 +327,7 @@ async def pause_monitor():
 
 @router.post("/api/monitor/resume")
 async def resume_monitor():
-    web.deps.monitor_paused = False
+    deps.monitor_paused = False
     await broadcast_ws({"type": "monitor_resumed"})
     return {"status": "resumed"}
 
@@ -335,11 +338,11 @@ async def resume_monitor():
 @router.post("/api/system/navigate-chat")
 async def navigate_to_chat_page():
     """在浏览器中打开 BOSS 直聘聊天页。"""
-    if not automation or automation.page is None:
+    if not deps.automation or deps.automation.page is None:
         raise HTTPException(status_code=503, detail="浏览器未启动")
     try:
         async with browser_session("navigate-chat"):
-            success = await _run_pw(automation.navigate_to_chat)
+            success = await _run_pw(deps.automation.navigate_to_chat)
     except BrowserBusy:
         raise HTTPException(status_code=409, detail="浏览器正忙，请稍后重试")
     except BrowserDailyLimit:
@@ -355,7 +358,7 @@ async def navigate_to_chat_page():
 
 @router.get("/api/health")
 def health():
-    return {"status": "ok", "browser": automation is not None}
+    return {"status": "ok", "browser": deps.automation is not None}
 
 
 # ══════════════════════════════════════
@@ -369,10 +372,10 @@ def health():
 @router.post("/api/debug/selector-test")
 async def test_selector(req: SelectorTest):
     """测试任意 CSS 选择器，返回匹配元素数和文本。"""
-    if not automation or automation.page is None:
+    if not deps.automation or deps.automation.page is None:
         raise HTTPException(status_code=503, detail="浏览器未启动")
     result = await _run_pw(
-        lambda: automation.page.evaluate(
+        lambda: deps.automation.page.evaluate(
             """(sel) => {
             try {
                 const els = document.querySelectorAll(sel);
@@ -397,10 +400,10 @@ async def test_selector(req: SelectorTest):
 @router.get("/api/debug/page-stats")
 async def page_stats():
     """返回当前页面 DOM 统计，帮助诊断选择器失效。"""
-    if not automation or automation.page is None:
+    if not deps.automation or deps.automation.page is None:
         raise HTTPException(status_code=503, detail="浏览器未启动")
     result = await _run_pw(
-        lambda: automation.page.evaluate("""() => {
+        lambda: deps.automation.page.evaluate("""() => {
         const stats = {};
         stats.url = window.location.href;
         stats.title = document.title;
@@ -427,12 +430,12 @@ async def page_stats():
 @router.get("/api/debug/selectors-status")
 async def selectors_status():
     """检查所有关键选择器的有效性。"""
-    if not automation or automation.page is None:
+    if not deps.automation or deps.automation.page is None:
         raise HTTPException(status_code=503, detail="浏览器未启动")
     from boss_automation import SELECTORS
 
     result = await _run_pw(
-        lambda: automation.page.evaluate(
+        lambda: deps.automation.page.evaluate(
             """(groups) => {
             const res = {};
             for (const [key, sels] of Object.entries(groups)) {
@@ -487,7 +490,7 @@ async def fetch_company_info(req: CompanyInfoRequest):
         if cached:
             return {"source": "cache", "data": cached}
 
-    if not automation or automation.page is None:
+    if not deps.automation or deps.automation.page is None:
         raise HTTPException(status_code=503, detail="浏览器未启动, 无法实时抓取")
 
     # 实时抓取: 委托 boss_firefox._fetch_company_info (暂无, 走兜底 HTML 解析)
@@ -546,14 +549,14 @@ async def check_company_applied(req: CompanyCheckRequest):
 @router.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
     await websocket.accept()
-    ws_clients.append(websocket)
+    deps.ws_clients.append(websocket)
     try:
         await websocket.send_json(
             {
                 "type": "connected",
                 "status": {
-                    "browser_running": automation is not None,
-                    "monitor_running": monitor_task is not None and not monitor_task.done(),
+                    "browser_running": deps.automation is not None,
+                    "monitor_running": deps.monitor_task is not None and not deps.monitor_task.done(),
                 },
             }
         )
@@ -568,8 +571,8 @@ async def websocket_endpoint(websocket: WebSocket):
     except WebSocketDisconnect:
         pass
     finally:
-        if websocket in ws_clients:
-            ws_clients.remove(websocket)
+        if websocket in deps.ws_clients:
+            deps.ws_clients.remove(websocket)
 
 
 # ══════════════════════════════════════

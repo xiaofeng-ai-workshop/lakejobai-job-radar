@@ -14,8 +14,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
+from boss_state import get_db
 from core.config import get_version
-from web.deps import automation, monitor_task, chat_monitor_loop, set_monitor_task
+from web import deps
+from web.deps import chat_monitor_loop, set_monitor_task
 from web.routers import jobs, apply, analyze, chat, settings as settings_router, system
 
 
@@ -84,7 +86,7 @@ def create_app() -> FastAPI:
             db.commit()
         except Exception:
             pass
-        if automation is not None and automation.page is not None:
+        if deps.automation is not None and deps.automation.page is not None:
             set_monitor_task(asyncio.create_task(chat_monitor_loop()))
 
     return app
@@ -115,11 +117,11 @@ def main():
                 return a
 
             set_automation(_playwright_executor.submit(_do_start).result())
-            print("✅ 浏览器已启动")
+            print("[OK] 浏览器已启动")
         except Exception as e:
-            print(f"⚠️ 自动启动失败: {e}")
+            print(f"[WARN] 自动启动失败: {e}")
 
-    print(f"\n🚀 BOSS直聘自动化控制台: http://{args.host}:{args.port}")
+    print(f"\n[START] BOSS直聘自动化控制台: http://{args.host}:{args.port}")
     uvicorn.run(app, host=args.host, port=args.port)
 
 

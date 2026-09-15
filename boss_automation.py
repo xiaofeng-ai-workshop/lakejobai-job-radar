@@ -760,6 +760,10 @@ class BossAutomation(BossScraper):
                         hr_name = el.locator(".name-text").first.inner_text().strip()
                     except Exception:
                         hr_name = ""
+                    # 会话列表 DOM 里拿不到公司名/HR 头衔（要进详情页才有），先占位空串，
+                    # 避免下面 conversations.append 引用未定义变量抛 NameError 被 except 吞掉。
+                    hr_company = ""
+                    hr_title = ""
                     if not hr_name:
                         # 兜底：从 body_text 行中提取
                         hr_name = (

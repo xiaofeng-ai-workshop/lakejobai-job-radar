@@ -10,7 +10,10 @@
 
 import asyncio
 import json
+import random
+import sys
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from typing import List, Optional
 
 from fastapi import WebSocket
@@ -88,25 +91,6 @@ async def _run_pw(fn, *args, **kwargs):
 # ══════════════════════════════════════
 #  共享常量
 # ══════════════════════════════════════
-
-# Playwright 同步 API 要求所有操作在同一线程 —— 用单线程池保证
-_playwright_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="pw")
-
-
-async def _run_pw(fn, *args, **kwargs):
-    """在 Playwright 专属线程中执行同步操作，清除该线程的 asyncio 状态。"""
-
-    def _wrapper():
-        # Playwright sync API 检测到 event loop 会拒绝运行，先清掉
-        try:
-            asyncio.set_event_loop(None)
-        except Exception:
-            pass
-        return fn(*args, **kwargs)
-
-    loop = asyncio.get_running_loop()
-    return await loop.run_in_executor(_playwright_executor, _wrapper)
-
 
 # BOSS直聘城市代码（按省份分组）
 CITY_MAP = {
@@ -844,7 +828,6 @@ async def broadcast_ws(message: dict):
 
 async def chat_monitor_loop():
     """后台轮询聊天消息 + 自动回复。带 session 心跳保活。"""
-    global automation
     await asyncio.sleep(3)  # 启动后简短等待
 
     if automation:
@@ -853,7 +836,7 @@ async def chat_monitor_loop():
 
     # 验证 AI 回复系统
     try:
-        sys.path.insert(0, str(Path(__file__).parent / "interview"))
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "interview"))
         from llm_client import _load_ai_config
 
         cfg = _load_ai_config()

@@ -4,6 +4,16 @@
 
 ---
 
+## 零、工作目录
+
+**本节所有命令均在项目根目录执行**（包含 `pyproject.toml`、`cli/`、`web/` 的目录）。Agent 调用时也应在该目录下起子进程。
+
+```bash
+cd lakejobai-job-radar
+```
+
+---
+
 ## 入口与权威清单
 
 - **本地开发入口**（WorkBuddy 等 Agent 装载）：[`SKILL.md`](../../SKILL.md) — Agent 调用约定、JSON 信封、错误处理、subprocess/Node/Shell 示例
@@ -17,9 +27,16 @@
 
 ```bash
 # 1. 后台服务必须先起来（首选 CLI 模式，底层 = python -m web.main；CLI 不自开浏览器）
-lakejob server --start --port 8010 &
+lakejob server --start --port 8010
 # 等价 Python 命令（CLI 不可用时）：
 # python -m web.main --port 8010
+# Windows 也可双击项目根目录的 start.bat（自动检查依赖 + 打开浏览器）
+
+# 1.5 站点管理（如需重启/停止）
+lakejob server               # 查状态（running / not running）
+lakejob server --stop        # 停止（精确杀 web.main 进程）
+lakejob restart              # 重启（杀 + 起）
+# Windows 一键：双击 stop.bat
 
 # 2. 检查环境
 lakejob doctor

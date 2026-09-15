@@ -88,7 +88,7 @@ COMMANDS: List[Command] = [
         params={
             "keywords": {"type": "string", "required": True, "description": "搜索关键词, 逗号分隔可多个"},
             "city": {"type": "string", "required": False, "description": "城市名, 逗号分隔可多个, 默认武汉"},
-            "count": {"type": "integer", "required": False, "default": 60, "description": "每个 城市×关键词 组合采集条数"},
+            "count": {"type": "integer", "required": False, "default": 20, "description": "每个 城市×关键词 组合采集条数上限(透传底层滚动停止条件)"},
             "no_details": {"type": "boolean", "required": False, "default": False, "description": "只采卡片不补齐JD全文"},
         },
         capability_key="collect",

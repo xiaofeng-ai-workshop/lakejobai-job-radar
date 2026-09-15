@@ -64,3 +64,32 @@ def test_no_duplicate_operation_ids(web_app):
         if getattr(r, "operation_id", None)
     ]
     assert len(op_ids) == len(set(op_ids)), f"存在重复 operation_id: {op_ids}"
+
+
+# ── 无副作用只读端点冒烟（P5 漏搬 import 的回归护栏）──
+# 背景：openapi 只能证明路由挂上了，证明不了函数体跑得通。P5 拆分时多个 router
+# 丢了 asyncio/json/sys/Path/boss_state 函数等 import，路由在 openapi 里一切正常，
+# 真正请求时才 NameError → 500。这里逐个打一遍只读端点，把这类问题钉死在测试里。
+READONLY_ENDPOINTS = [
+    "/api/health",
+    "/api/status",
+    "/api/stats",
+    "/api/doctor",
+    "/api/jobs",
+    "/api/conversations",
+    "/api/settings",
+    "/api/shortlists",
+    "/api/districts?city=武汉",
+]
+
+
+def test_readonly_endpoints_smoke(web_app):
+    from fastapi.testclient import TestClient
+
+    client = TestClient(web_app)
+    failures = []
+    for ep in READONLY_ENDPOINTS:
+        resp = client.get(ep)
+        if resp.status_code >= 500:
+            failures.append(f"{ep} -> {resp.status_code} {resp.text[:200]}")
+    assert not failures, "只读端点 5xx（多为未定义名 / 导入缺失）:\n" + "\n".join(failures)

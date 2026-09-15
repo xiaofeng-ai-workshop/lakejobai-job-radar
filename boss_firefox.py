@@ -679,6 +679,8 @@ class BossScraper:
         edu: Optional[int] = None,         # 学历 code (内部参数名, URL 映射为 degree)
         scale: Optional[int] = None,      # 公司规模 code
         stage: Optional[int] = None,      # 融资阶段 code
+        area_business: str = "",          # 区县筛选 code (BOSS URL 参数名 areaBusiness, 如 110101=东城区)
+        limit: int = 0,                   # 采集条数上限; 0=不限(滚到没有新卡片为止)
     ):
         """搜索关键词，返回岗位列表。
 
@@ -691,6 +693,7 @@ class BossScraper:
         - experience= 经验 (102=应届, 103=1年内, 104=1-3年, 105=3-5年, 106=5-10年, 107=10年以上, 108=在校)
         - scale=     公司规模 (301=0-20, 302=20-99, 303=100-499, 304=500-999, 305=1000-9999, 306=10000以上)
         - stage=     融资阶段 (801=未融资, 802=天使轮, 803=A轮, 804=B轮, 805=C轮, 806=D轮及以上, 807=已上市, 808=不需要融资)
+        - areaBusiness= 区县筛选 (行政区划 code, 如 110101=东城区; 见 web/deps.py DISTRICTS)
         """
         t0 = time.time()
 
@@ -727,13 +730,15 @@ class BossScraper:
             params["scale"] = str(scale)
         if stage is not None:
             params["stage"] = str(stage)
+        if area_business:
+            params["areaBusiness"] = str(area_business)
 
         url = "https://www.zhipin.com/web/geek/job?" + urlencode(params)
         log.info(f"搜索URL: {url}")
         self.page.goto(url, wait_until="domcontentloaded", timeout=45000)
         loaded_count = self._wait_for_jobs_loaded(min_count=10, max_wait_s=15)
         t_wait = time.time() - t0
-        self._scroll_all()
+        self._scroll_all(limit=limit)
         t_scroll = time.time() - t0
 
         dom_jobs = self._extract_job_cards()
@@ -932,12 +937,13 @@ class BossScraper:
                 j["hr_active_days"] = -1
         return jobs
 
-    def _scroll_all(self, max_scrolls: int = 80, stable_rounds: int = 4):
-        """持续滚动直到没有新岗位卡片加载，或达到最大滚动次数。
+    def _scroll_all(self, max_scrolls: int = 80, stable_rounds: int = 4, limit: int = 0):
+        """持续滚动直到没有新岗位卡片加载，或达到最大滚动次数/条数上限。
 
         改用卡片计数代替 scrollHeight 判断：
         BOSS 是 virtual scroll + lazy load，scrollHeight 在加载完成前可能不变，
         导致提前退出只拿到部分结果。
+        limit>0 时卡片数达到上限即停止（防止无限滚动抓全量，触发风控）。
         """
         try:
             last_count = 0
@@ -946,6 +952,8 @@ class BossScraper:
                 self.page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
                 time.sleep(random.uniform(0.8, 1.5))
                 cur_count = self.page.locator('a[href*="/job_detail/"]').count()
+                if limit > 0 and cur_count >= limit:
+                    break
                 if cur_count == last_count and cur_count > 0:
                     stable_count += 1
                     if stable_count >= stable_rounds:

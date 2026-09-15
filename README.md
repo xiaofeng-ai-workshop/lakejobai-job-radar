@@ -76,23 +76,41 @@ playwright install firefox
 
 ## 🚀 快速开始
 
+> **工作目录**：以下命令全部在项目根目录（`lakejobai-job-radar/`）执行。
+
+**1. 启动 Web 控制台**（三选一）
+
 ```bash
-# 1. 启动后台（首选 CLI 模式，底层 = python -m web.main）
+# 推荐：CLI 命令（后台启动，日志写 %TEMP%/web_main.log）
 lakejob server --start --port 8010
-# 等价 Python 命令：
+
+# 等价：直接跑 Python 模块
 python -m web.main --port 8010
 
-# 2. 浏览器打开 http://127.0.0.1:8010
-#    设置页 → 启动浏览器 → 扫码登录 BOSS 直聘
-
-# 3. 配置 AI
-#    设置页 → AI 模型配置 → 选平台 → 填 Key → 保存
-
-# 4. 搜索 → 一键投递
-#    搜索页 → 选城市 → 输关键词 → 搜索 → 一键投递
+# Windows 一键：双击项目根目录下的 start.bat
 ```
 
-CLI 极简流程：
+**站点管理（CLI 一行搞定）**
+
+```bash
+lakejob server --start --port 8010    # 启动（后台，端口 8010）
+lakejob server                         # 查状态（运行中/未运行）
+lakejob server --stop                  # 停止（精确杀 web.main 进程）
+lakejob restart --port 8010            # 重启（杀+起）
+```
+
+> Windows 也可双击 `stop.bat` 一键停止（CLI + PowerShell 兜底）。
+
+**2. 浏览器打开 `http://127.0.0.1:8010`**
+
+- 「设置」页 → 点击「启动浏览器」→ 用手机 BOSS App 扫码登录
+- 登录态保存在 `.boss_profile/`（已在 .gitignore），失效后到「设置」点「重新扫码登录」
+
+**3. 配置 AI（可选）**：「设置」→ AI 模型配置 → 选平台 → 填 Key
+
+**4. 搜索 → 一键投递**：搜索页 → 选城市 → 输关键词 → 一键投递
+
+CLI 极简流程（均在项目根目录执行）：
 
 ```bash
 $ lakejob search "AI Agent" --city 广州 --welfare "双休,五险一金"

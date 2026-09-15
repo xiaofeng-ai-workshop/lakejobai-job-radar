@@ -10,10 +10,24 @@
 
 ```bash
 git clone https://github.com/xiaofeng-ai-workshop/lakejobai-job-radar.git
-cd lakejobai-job-radar
+cd lakejobai-job-radar          # 后续命令均在此目录执行
 pip install -e .
 python -m playwright install firefox
 ```
+
+## 工作目录
+
+**所有 `lakejob` 命令均在项目根目录执行**。Web 服务管理（CLI 一行搞定）：
+
+```bash
+lakejob server --start --port 8010    # 启动后台（首选；底层 = python -m web.main）
+lakejob server                         # 查状态（运行中/未运行）
+lakejob server --stop                  # 停止（精确杀 web.main 进程）
+lakejob restart --port 8010            # 重启
+```
+
+等价 Python 命令：`python -m web.main --port 8010`（前台运行，Ctrl+C 停）。
+Windows 一键封装：双击 `start.bat`（启动）/ `stop.bat`（停止）。
 
 ## First Minute
 

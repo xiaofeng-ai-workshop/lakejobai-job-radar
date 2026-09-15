@@ -3,17 +3,20 @@
 全部端点：2 条。
 """
 
+import json
+import sys
+from pathlib import Path
+
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 from typing import Optional, List
 from web import deps
-from boss_state import get_setting
+from boss_state import get_setting, get_application_by_url
 from core.analyze import analyze_single_jd
 
 
 from web.deps import (
-    automation, monitor_task, ws_clients, monitor_paused,
     _run_pw, broadcast_ws, _playwright_executor,
     CITY_MAP, DISTRICTS,
     get_automation, set_automation,
@@ -127,7 +130,7 @@ async def optimize_resume(req: OptimizeResumeRequest):
 5. 用简体中文"""
 
     try:
-        sys.path.insert(0, str(Path(__file__).parent / "interview"))
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "interview"))
         from llm_client import llm_chat_deepseek
 
         raw = llm_chat_deepseek(

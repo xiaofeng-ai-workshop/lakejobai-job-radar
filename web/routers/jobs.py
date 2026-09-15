@@ -3,6 +3,11 @@
 全部端点：13 条。
 """
 
+import json
+import sys
+from pathlib import Path
+from urllib.parse import urljoin
+
 from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
@@ -11,13 +16,14 @@ from web import deps
 from boss_state import (add_application, get_application_by_url, list_applications,
     update_application_from_job, add_to_shortlist, remove_from_shortlist,
     list_shortlists, is_in_shortlist, get_setting, get_wechat_exchanges,
-    update_application_status, get_application, list_applications)
+    update_application_status, get_application, get_today_application_count,
+    clear_all_applications)
 from core.scrape import browser_session, BrowserBusy, BrowserDailyLimit
+from core.text_filter import DEFAULT_TITLE_BLACKLIST, is_garbled_text
 from boss_replier import generate_greeting
 
 
 from web.deps import (
-    automation, monitor_task, ws_clients, monitor_paused,
     _run_pw, broadcast_ws, _playwright_executor,
     CITY_MAP, DISTRICTS,
     get_automation, set_automation,
@@ -163,7 +169,7 @@ def _load_title_blacklist() -> tuple:
     """
     custom = (get_setting("title_filter_keywords", "") or "").strip()
     custom_kws = tuple(k.strip() for k in custom.split(",") if k.strip())
-    return _DEFAULT_TITLE_BLACKLIST + custom_kws
+    return DEFAULT_TITLE_BLACKLIST + custom_kws
 
 
 # ══════════════════════════════════════
@@ -185,10 +191,10 @@ def list_jobs(status: Optional[str] = None, limit: int = 100):
 
 @router.post("/api/jobs/search")
 async def search_jobs(req: SearchRequest):
-    if not automation or automation.page is None:
+    if not deps.automation or deps.automation.page is None:
         raise HTTPException(status_code=503, detail="浏览器未启动，请先到设置Tab点击「启动浏览器」")
-    was_paused = monitor_paused
-    web.deps.monitor_paused = True
+    was_paused = deps.monitor_paused
+    deps.monitor_paused = True
     try:
         city_code = CITY_MAP.get(req.city or get_setting("default_city", "全国"), "100010000")
 
@@ -213,7 +219,7 @@ async def search_jobs(req: SearchRequest):
         try:
             async with browser_session("search"):
                 jobs = await _run_pw(
-                    automation.search,
+                    deps.automation.search,
                     req.keyword, city_code,
                     job_type=job_type_code,
                     salary=salary_code,
@@ -222,6 +228,7 @@ async def search_jobs(req: SearchRequest):
                     scale=req.scale,
                     stage=stage_code,
                     area_business=req.area_business or "",
+                    limit=req.limit or 0,
                 )
         except BrowserBusy:
             raise HTTPException(status_code=409, detail="浏览器正忙，请稍后重试（其他操作进行中）")
@@ -235,7 +242,7 @@ async def search_jobs(req: SearchRequest):
         # 福利筛选
         if req.welfare:
             welfare_kw = [w.strip() for w in req.welfare.split(",") if w.strip()]
-            jobs = automation._filter_by_welfare(jobs, welfare_kw)
+            jobs = deps.automation._filter_by_welfare(jobs, welfare_kw)
 
         # BUG-027 修复: 在入库前, 用去重 + HR 活跃度过滤低质岗位
         dedup = req.dedup_company if req.dedup_company is not None else (
@@ -276,7 +283,7 @@ async def search_jobs(req: SearchRequest):
         skipped_garbled = 0
         for j in jobs:
             t = j.get("title", "") or ""
-            if _is_garbled_text(t):
+            if is_garbled_text(t):
                 skipped_garbled += 1
                 # 乱码岗位不入库，直接丢弃
                 continue
@@ -337,7 +344,7 @@ async def search_jobs(req: SearchRequest):
             "jobs": result_jobs,
         }
     finally:
-        web.deps.monitor_paused = was_paused
+        deps.monitor_paused = was_paused
 
 
 
@@ -372,12 +379,12 @@ async def skip_job(job_id: int):
 @router.post("/api/jobs/scan")
 async def scan_current_page():
     """扫描当前BOSS搜索结果页面，提取所有可见岗位，保存到数据库并返回。"""
-    if not automation or automation.page is None:
+    if not deps.automation or deps.automation.page is None:
         raise HTTPException(status_code=503, detail="浏览器未启动，请先到设置Tab点击「启动浏览器」")
 
     try:
         async with browser_session("scan"):
-            jobs = await _run_pw(automation.scan_current_page)
+            jobs = await _run_pw(deps.automation.scan_current_page)
     except BrowserBusy:
         raise HTTPException(status_code=409, detail="浏览器正忙，请稍后重试")
     except BrowserDailyLimit:
@@ -390,7 +397,7 @@ async def scan_current_page():
     page_kw = ""
     try:
         from urllib.parse import urlparse, parse_qs
-        qs = parse_qs(urlparse(automation.page.url or "").query)
+        qs = parse_qs(urlparse(deps.automation.page.url or "").query)
         page_kw = (qs.get("query") or [""])[0].strip()
     except Exception:
         pass
@@ -437,7 +444,7 @@ async def scan_and_apply(req: ScanAndApplyRequest = ScanAndApplyRequest()):
     - dedup_company: 跳过已发公司
     - filter_inactive_hr: 跳过 HR 长时间不活跃
     """
-    if not automation:
+    if not deps.automation:
         raise HTTPException(status_code=503, detail="浏览器未启动")
 
     daily_limit = int(get_setting("daily_apply_limit", "15"))
@@ -448,7 +455,7 @@ async def scan_and_apply(req: ScanAndApplyRequest = ScanAndApplyRequest()):
     try:
         async with browser_session("scan-and-apply"):
             result = await _run_pw(
-                automation.scan_and_apply_all_pages,
+                deps.automation.scan_and_apply_all_pages,
                 max_pages=max_pages,
                 greeting=req.greeting,
                 dedup_company=req.dedup_company if req.dedup_company is not None else True,
@@ -483,7 +490,7 @@ async def fetch_job_details(req: FetchDetailsRequest):
     - urls 非空：只采指定 URL；
     - 否则 mode=empty（默认）：扫库里 description 为空的岗位补齐（上限 limit）。
     """
-    if not automation or automation.page is None:
+    if not deps.automation or deps.automation.page is None:
         raise HTTPException(status_code=503, detail="浏览器未启动，请先到设置Tab点击「启动浏览器」")
 
     urls: List[str] = []
@@ -505,7 +512,7 @@ async def fetch_job_details(req: FetchDetailsRequest):
         async with browser_session("fetch-details"):
             for url in urls:
                 try:
-                    d = await _run_pw(automation.fetch_detail, url)
+                    d = await _run_pw(deps.automation.fetch_detail, url)
                     desc = (d.get("description") or "").strip()
                     if desc:
                         existing = get_application_by_url(url)
@@ -624,7 +631,7 @@ async def chat_suggestion(req: ChatSuggestionRequest):
 4. 用简体中文"""
 
     try:
-        sys.path.insert(0, str(Path(__file__).parent / "interview"))
+        sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "interview"))
         from llm_client import llm_chat_deepseek
 
         raw = llm_chat_deepseek(

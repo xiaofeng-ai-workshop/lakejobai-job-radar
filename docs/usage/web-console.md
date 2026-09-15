@@ -5,6 +5,39 @@
 
 ---
 
+## 零、工作目录（先看）
+
+**所有命令都必须在项目根目录执行**（即包含 `README.md`、`pyproject.toml`、`web/`、`cli/` 的那个目录）。
+
+```bash
+# 克隆后先进入项目根目录
+cd lakejobai-job-radar
+
+# 然后才能跑安装和后续命令
+pip install -e .
+python -m playwright install firefox
+```
+
+**Web 控制台启动方式（三选一，均在项目根目录）：**
+
+| 方式 | 命令 | 说明 |
+|---|---|---|
+| 推荐 | `lakejob server --start --port 8010` | 安装 CLI 入口后用；后台启动，日志写 `%TEMP%/web_main.log` |
+| 等价 | `python -m web.main --port 8010` | 前台运行、Ctrl+C 停；可见日志 |
+| Windows 双击 | `start.bat` | 自动检查依赖 + 打开浏览器 |
+
+**停止站点**：
+
+| 方式 | 命令 |
+|---|---|
+| CLI | `lakejob server --stop` |
+| CLI 重启 | `lakejob restart` |
+| Windows 双击 | `stop.bat` |
+
+浏览器打开 `http://127.0.0.1:8010` 即可使用。
+
+---
+
 ## 一、这个工具能干什么（能力地图）
 
 本工具有两种使用方式，能力各有侧重：
@@ -61,16 +94,30 @@ python -m playwright install firefox
 
 ## 三、登录 BOSS（只做一次）
 
-```
-python boss_firefox.py --login
+Web 控制台负责管理浏览器和登录态，**不要再直接执行 `python boss_firefox.py --login` 这类旧脚本**。
+
+**第 1 步：启动 Web 控制台**
+
+```bash
+cd lakejobai-job-radar
+lakejob server --start --port 8010
+# 或 Windows 双击 start.bat
 ```
 
-会弹出一个 Firefox 窗口 → 用手机 BOSS App 扫码 → 显示「登录成功」即可关闭。登录态存在本地 `.boss_profile/`，之后不用再登录（失效了重跑这条）。
+浏览器打开 `http://127.0.0.1:8010`。
+
+**第 2 步：启动浏览器并扫码**
+
+「设置」页 → 点击「启动浏览器」→ 自动弹出 Firefox 窗口 → 用手机 BOSS App 扫码 → 控制台状态显示「已登录」即可。
+
+登录态保存在本地 `.boss_profile/`，之后启动浏览器会自动复用。若提示登录过期，到「设置」页点「重新扫码登录」。
 
 > ⚠️ `.boss_profile/` 等同于你的账号凭证，**不要打包外发、不要传网盘、不要提交到 git**（已在 .gitignore 中）。
 
 ## 四、场景一：采集 JD + 出匹配报告（推荐先跑这个）
 
+> **工作目录**：本节所有命令都在项目根目录执行（`cd lakejobai-job-radar`）。
+>
 > ⚠️ **跑脚本前必须做**：本脚本和 Web 控制台共用同一个 Firefox profile（`.boss_profile/`），**不能同时启浏览器**。
 >
 > 本版本起脚本会在采集前**主动检测** `http://127.0.0.1:8010/api/status`：如果 Web 控制台浏览器已启动，脚本会立刻打印冲突提示并退出（不会卡到 Firefox 启动失败），按以下任一方式解决：
@@ -215,16 +262,37 @@ python scripts/refine_search_kw.py --apply    # 确认无误后写库
 
 ## 五、场景二：日常搜索 + 投递（Web 控制台）
 
+> **工作目录**：在项目根目录执行。
+
+### 站点管理（CLI 一行搞定）
+
+```bash
+lakejob server --start --port 8010    # 启动后台（首选；底层 = python -m web.main）
+lakejob server                         # 查状态（running / not running）
+lakejob server --stop                  # 停止（精确杀 web.main 进程）
+lakejob restart --port 8010            # 重启（杀 + 起）
+```
+
+**Windows 一键封装**（项目根目录双击即可，无需命令行）：
+
+| 文件 | 作用 | 等价命令 |
+|---|---|---|
+| `start.bat` | 启动 + 检查依赖 + 自动开浏览器 | `lakejob server --start --port 8010`（但在前台跑、可见日志） |
+| `stop.bat` | 停止（CLI + PowerShell 兜底） | `lakejob server --stop` |
+
 **第 1 步：启动控制台**
 
 ```
-# 首选 CLI 模式（底层 = python -m web.main）：
+# 方式 A：CLI 模式（推荐；后台启动，日志写 %TEMP%/web_main.log）
 lakejob server --start --port 8010
-# 等价 Python 命令：
-# python -m web.main --port 8010
+
+# 方式 B：直接跑 Python 模块（前台运行，Ctrl+C 停；可见日志）
+python -m web.main --port 8010
+
+# 方式 C：Windows 双击 start.bat（自动检查依赖 + 打开浏览器）
 ```
 
-浏览器打开 `http://127.0.0.1:8010`（用完记得 Ctrl+C 关掉，减少暴露面）。
+浏览器打开 `http://127.0.0.1:8010`（用完双击 `stop.bat` 或 `lakejob server --stop` 关掉）。
 
 **第 2 步：启动浏览器并确认登录**
 
@@ -282,7 +350,7 @@ lakejob doctor                          # 环境诊断
 重试几次；或设置代理后重试。失败不影响 chromium 已装部分。
 
 **Q3：脚本启动报「未检测到登录态」？**
-先跑 `python boss_firefox.py --login` 扫码。登录态失效（几天~几周不等）后重跑即可。
+到 Web 控制台「设置」页 → 点「重新扫码登录」，用手机 BOSS App 扫码。登录态失效（几天~几周不等）后重扫即可。
 
 **Q3.5：报 `Failed to launch the browser process` / Firefox 进程秒退？**
 浏览器 profile 被占用了——**Web 控制台和 `lakejob collect` 不能同时用浏览器**。P2 起 `lakejob collect` 会**主动检测** Web 控制台状态，如果 `browser_running=true` 就立刻打印冲突原因和 3 种解决方案并退出，不会再让你看到这行模糊错误。先关掉一边：到 Web 控制台「设置」页点「停止浏览器」（或直接关掉 `web.main` 进程），再跑脚本。反过来，`lakejob collect` 在跑时也别启动控制台的浏览器。

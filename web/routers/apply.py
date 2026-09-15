@@ -9,13 +9,13 @@ from pydantic import BaseModel
 from typing import Optional, List
 from web import deps
 from boss_state import (add_application, get_application_by_url, get_application,
-    update_application_from_job, get_today_application_count, list_applications)
+    update_application_from_job, get_today_application_count, list_applications,
+    get_setting)
 from boss_replier import generate_greeting
 from core.scrape import browser_session, BrowserBusy, BrowserDailyLimit
 
 
 from web.deps import (
-    automation, monitor_task, ws_clients, monitor_paused,
     _run_pw, broadcast_ws, _playwright_executor,
     CITY_MAP, DISTRICTS,
     get_automation, set_automation,
@@ -48,7 +48,7 @@ class ApplyBatchRequest(BaseModel):
 
 @router.post("/api/jobs/apply")
 async def apply_to_job(req: ApplyRequest):
-    if not automation:
+    if not deps.automation:
         raise HTTPException(status_code=503, detail="浏览器未启动")
 
     daily_limit = int(get_setting("daily_apply_limit", "15"))
@@ -72,7 +72,7 @@ async def apply_to_job(req: ApplyRequest):
     try:
         async with browser_session("apply"):
             # 在后台线程运行（Playwright 是同步的）
-            result = await _run_pw(automation.apply_to_job, req.job_url, greeting)
+            result = await _run_pw(deps.automation.apply_to_job, req.job_url, greeting)
     except BrowserBusy:
         raise HTTPException(status_code=409, detail="浏览器正忙，请稍后重试")
     except BrowserDailyLimit:
@@ -94,7 +94,7 @@ async def apply_to_job(req: ApplyRequest):
 
 @router.post("/api/jobs/apply-batch")
 async def apply_batch(req: ApplyBatchRequest):
-    if not automation:
+    if not deps.automation:
         raise HTTPException(status_code=503, detail="浏览器未启动")
 
     daily_limit = int(get_setting("daily_apply_limit", "15"))
@@ -103,7 +103,7 @@ async def apply_batch(req: ApplyBatchRequest):
 
     try:
         async with browser_session("apply-batch"):
-            results = await _run_pw(automation.apply_batch, urls, req.greeting)
+            results = await _run_pw(deps.automation.apply_batch, urls, req.greeting)
     except BrowserBusy:
         raise HTTPException(status_code=409, detail="浏览器正忙，请稍后重试")
     except BrowserDailyLimit:

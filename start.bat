@@ -2,34 +2,57 @@
 chcp 65001 >nul
 setlocal
 
-set PYTHON_EXE=C:\Users\10739\AppData\Local\Programs\Python\Python311\python.exe
-set PROJECT_DIR=D:\lakejobai-job-radar-main
-set BOSS_PORT=8010
+set "PROJECT_DIR=%~dp0"
+set "PROJECT_DIR=%PROJECT_DIR:~0,-1%"
+set "BOSS_PORT=8010"
 
-cd /d %PROJECT_DIR% || (echo [ERROR] project dir missing & pause & exit /b 1)
-if not exist %PYTHON_EXE% (echo [ERROR] python 3.11 missing & pause & exit /b 1)
+cd /d "%PROJECT_DIR%" || (echo [ERROR] 项目目录不存在 & pause & exit /b 1)
 
 echo ============================================
-echo  lakejobai Web console (one script)
+echo  lakejobai Web 控制台启动脚本
 echo ============================================
 echo.
 
-echo [1/2] Checking dependencies...
-%PYTHON_EXE% -c "import fastapi, uvicorn, yaml, bs4, lxml, websockets, playwright" 2>nul
+echo [1/4] 项目目录: %PROJECT_DIR%
+python --version >nul 2>&1
 if errorlevel 1 (
-  echo [WARN] missing deps, installing...
-  %PYTHON_EXE% -m pip install %PROJECT_DIR%\requirements.txt
-  if errorlevel 1 (echo [ERROR] install failed & pause & exit /b 1)
+  echo [ERROR] 未找到 python，请将 python 加入环境变量 PATH
+  pause
+  exit /b 1
 )
 echo       OK
 echo.
 
-echo [2/2] Starting Web console on port %BOSS_PORT%...
-echo       (browser auto-launches from inside the console)
+echo [2/4] 检查依赖...
+python -c "import fastapi, uvicorn, yaml, bs4, lxml, websockets, playwright" 2>nul
+if errorlevel 1 (
+  echo [WARN] 依赖缺失，正在安装...
+  python -m pip install -e "%PROJECT_DIR%"
+  if errorlevel 1 (echo [ERROR] 安装失败 & pause & exit /b 1)
+)
+echo       OK
+echo.
+
+echo [3/4] 检查端口 %BOSS_PORT% 是否被占用...
+set "PORT_BUSY="
+for /f "tokens=5" %%P in ('netstat -aon ^| findstr /r /c:":%BOSS_PORT% .*LISTENING"') do (
+  set "PORT_BUSY=1"
+  taskkill /F /PID %%P >nul 2>&1
+)
+if defined PORT_BUSY (
+  echo       端口被占用，已结束旧进程，等待端口释放...
+  ping -n 3 127.0.0.1 >nul
+)
+echo       OK
+echo.
+
+echo [4/4] 正在启动 Web 控制台，端口 %BOSS_PORT%...
+echo       如果浏览器未自动打开，请访问 http://127.0.0.1:%BOSS_PORT%
+echo       关闭本窗口即停止服务（或按 Ctrl+C）
 echo.
 
 start "" http://127.0.0.1:%BOSS_PORT%/
 
-%PYTHON_EXE% %PROJECT_DIR%\boss_app.py --port %BOSS_PORT% --auto-start
+python -m web.main --port %BOSS_PORT%
 
 pause
