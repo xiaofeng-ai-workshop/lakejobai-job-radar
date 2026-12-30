@@ -34,9 +34,15 @@ supersedes:
 - 方案与配对任务清单：`docs/50-solution/terminal-capability-matrix-page.v1.0.md`、`docs/60-task/terminal-capability-matrix-page-tasks.v1.0.md`
 - `docs/10-user-manual/capabilities.v1.0.md` 增页面与端点入口；`docs/_board.md` 刷新
 
+### 依赖清单与静态检查口径
+
+- `requirements.txt` 补齐代码直接引用的运行时依赖 `httpx>=0.24`、`numpy>=1.24`（此前只在 `pyproject.toml` 声明 `httpx`，`numpy` 两处均缺）
+- 静态检查护栏统一为项目 `pyproject.toml` 已声明的 `ruff`：`ruff check --select F821 web/` 检查未定义名，与既有 `pyflakes` 未定义名护栏等价；`pytest` 沿用 `[dev]` 声明
+
 ### 边界
 
 - 本批不修复落差清单中已核实的 3 项缺陷（简历优化与沟通话术建议前端未接、CLI `search` 福利参数未透传），属后续独立批次
+- `ruff check web/` 全量模式仍有既有未用导入告警，按「旧问题只提不删」未清理
 
 ## 2026-12-30 — 文档治理模式 B 全量整改
 
