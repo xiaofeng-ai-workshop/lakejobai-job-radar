@@ -8,6 +8,24 @@
 
 # 更新日志
 
+## 2026-09-15 — 采集链路修复 + 文档对齐（未发布）
+
+### 🐛 修复（采集）
+
+- `boss_firefox.search` 补 `area_business` 参数并映射 BOSS `areaBusiness`（区县筛选），修复所有搜索/采集请求 500（`jobs.py` 无条件透传了该参数，底层原无）
+- `limit` 全链路打通：`web/routers/jobs.py` 透传 `req.limit` → 底层 `_scroll_all` 达到上限即停滚动，修复采集滚屏把 BOSS 结果**抓满 300 条**的异常（实测易触发风控）
+- `cli/cli.py` `collect --count` 默认 **60 → 20**（对齐旧默认，降低单次采集量）
+
+### 📝 文档
+
+- 新增 `docs/usage/capabilities.md`：12 能力 + 22 命令的**使用方法 + 完善度标注 + 已知边界**（含 Web 无热词入口、CLI 无简历文件导入等不完善项）
+- 修正 `web-console.md` / `cli-batch.md` / `能力盘点.md` 中 `collect --count` 默认 60 的文档漂移（对齐代码真实值 20）
+- `能力盘点.md` §五 缺口补：Web 无市场热词入口、CLI 无简历文件导入、前端表单默认值回填疑似回归、两处采集 500 bug 已修
+
+> 对应提交：`f3ab2e2`
+
+---
+
 ## v4.2 — 安全加固 + 简历-JD 匹配报告 (2026-09-08)
 
 ### 🔒 安全加固（boss_app.py）

@@ -55,7 +55,7 @@ lakejob collect "AI 测试" --city 武汉 --no-details
 # 一次跑多个 kw（逗号分隔）
 lakejob collect "FDE,AI 测试" --city 武汉
 
-# 指定条数（默认 60）
+# 指定条数（默认 20；每「城市×关键词」组合各采这么多）
 lakejob collect "AI Agent" --city 广州 --count 30
 ```
 

@@ -13,6 +13,7 @@
 | ⏰ **写定时任务 / 批处理 / cron** | [docs/usage/cli-batch.md](usage/cli-batch.md) |
 | 🏗️ **想了解架构 / 改源码** | [docs/architecture/调用面架构.md](architecture/调用面架构.md) |
 | 📋 **看能力清单 / 命令矩阵** | [docs/architecture/能力矩阵.md](architecture/能力矩阵.md) |
+| 🧭 **看系统能力 + 怎么用（含不完善项）** | [docs/usage/capabilities.md](usage/capabilities.md) |
 | 📜 **看版本变更历史** | [docs/dev/changelog.md](dev/changelog.md) |
 | 🛠️ **参与开发 / 提 PR** | [docs/dev/contributing.md](dev/contributing.md) |
 | 📝 **看过滤词草稿 / 规则** | [docs/dev/filter_rules.md](dev/filter_rules.md) |
@@ -48,7 +49,8 @@ docs/
 ├── usage/                     ← 三类读者用法
 │   ├── web-console.md         （给人：Web 控制台日常）
 │   ├── cli-agent.md           （给 Agent / 实时脚本）
-│   └── cli-batch.md           （给批处理 / 定时任务）
+│   ├── cli-batch.md           （给批处理 / 定时任务）
+│   └── capabilities.md        （系统能力清单 + 使用方法 + 已知边界）
 ├── dev/                       ← 开发者资料
 │   ├── changelog.md           （CHANGELOG + CHANGES 合并）
 │   ├── contributing.md
