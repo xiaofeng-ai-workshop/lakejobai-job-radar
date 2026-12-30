@@ -346,6 +346,7 @@ async def search_jobs(req: SearchRequest):
             "skipped_inactive_hr": skipped_inactive,
             "skipped_keyword": skipped_keyword,
             "skipped_garbled": skipped_garbled,
+            "empty_reason": (getattr(deps.automation, "last_search_issue", "") if not jobs else ""),
             "jobs": result_jobs,
         }
     finally:

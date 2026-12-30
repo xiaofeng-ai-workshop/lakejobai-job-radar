@@ -2250,17 +2250,32 @@ function manualHeartbeat(){
   }).catch(()=>{document.getElementById('sessionStatus').textContent='检测失败';toast('检测失败','error');});
 }
 
+function renderSearchEmpty(msg){
+  currentSearchJobs=[];
+  document.getElementById('jobsGrid').innerHTML='<div class="empty" style="grid-column:1/-1;"><div class="empty-icon">🔍</div>'+esc(msg)+'</div>';
+  const metaEl=document.getElementById('metaJobs');if(metaEl)metaEl.textContent='0 待投递';
+  sessionSearchPending=0;sessionSearchApplied=0;sessionSearchFiltered=0;
+  [['funnelPending',0],['funnelApplied',0],['funnelFiltered',0]].forEach(function(pair){
+    const el=document.getElementById(pair[0]);if(el)animateNumber(el,pair[1]);
+  });
+}
 function doSearch(){
   try{
     localStorage.setItem('ui_searchKeyword',document.getElementById('searchKeyword').value);
     localStorage.setItem('ui_searchCity',document.getElementById('searchCity').value);
     localStorage.setItem('ui_setSearchKeywords',document.getElementById('setSearchKeywords').value);
   }catch(e){}
+  const kw=document.getElementById('searchKeyword').value;
+  const city=document.getElementById('searchCity').value;
+  const scope='「'+esc(kw||'默认推荐')+'」· '+esc(city)+'：';
+  const prevJobs=currentSearchJobs;
   searchInFlight=true;
-  document.getElementById('searchStatus').innerHTML='<div class="status-banner"><div class="spinner"></div> 搜索中...</div>';
+  currentSearchJobs=[];
+  document.getElementById('searchStatus').innerHTML='<div class="status-banner"><div class="spinner"></div> 搜索中 '+scope+'</div>';
+  document.getElementById('jobsGrid').innerHTML='<div class="empty" style="grid-column:1/-1;"><div class="empty-icon">⏳</div>正在搜索 '+scope+'</div>';
   const body={
-    keyword:document.getElementById('searchKeyword').value,
-    city:document.getElementById('searchCity').value,
+    keyword:kw,
+    city:city,
     welfare:document.getElementById('searchWelfare').value||undefined,
     salary:document.getElementById('searchSalary').value||undefined,
     experience:document.getElementById('searchExperience').value||undefined,
@@ -2272,9 +2287,22 @@ function doSearch(){
   };
   fetch('/api/jobs/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(r=>r.json()).then(d=>{
     searchInFlight=false;
-    if(d.detail){document.getElementById('searchStatus').innerHTML='<div class="status-banner" style="margin-top:8px;">'+esc(d.detail)+'</div>';toast(d.detail,'error');return;}
-    if(d.jobs_found===undefined||d.jobs_found===null){document.getElementById('searchStatus').innerHTML='<div class="status-banner" style="margin-top:8px;">搜索失败</div>';toast('搜索失败','error');return;}
-    // 合并结果：按 job_url 去重，新结果置顶
+    if(d.detail){
+      renderSearchEmpty('本次搜索失败');
+      document.getElementById('searchStatus').innerHTML='<div class="status-banner" style="margin-top:8px;">'+scope+esc(d.detail)+'</div>';toast(d.detail,'error');return;
+    }
+    if(d.jobs_found===undefined||d.jobs_found===null){
+      renderSearchEmpty('本次搜索失败');
+      document.getElementById('searchStatus').innerHTML='<div class="status-banner" style="margin-top:8px;">'+scope+'搜索失败</div>';toast('搜索失败','error');return;
+    }
+    if(!d.jobs_found){
+      renderSearchEmpty('本次搜索 0 条'+(d.empty_reason?'（'+esc(d.empty_reason)+'）':''));
+      document.getElementById('searchStatus').innerHTML='<div class="status-banner" style="margin-top:8px;">'+scope+'找到 0 条，已保存 0 条'+(d.empty_reason?' · '+esc(d.empty_reason):'')+'</div>';
+      toast('找到 0 条岗位'+(d.empty_reason?'：'+d.empty_reason:''),'info');
+      return;
+    }
+    // 非 0 结果才恢复上一轮列表并合并：按 job_url 去重，新结果置顶
+    currentSearchJobs=prevJobs;
     var newJobs=Array.isArray(d.jobs)?d.jobs:[];
     if(newJobs.length){
       var existUrls=new Set(currentSearchJobs.map(function(j){return j.job_url||'';}));
@@ -2283,7 +2311,7 @@ function doSearch(){
       if(toPrepend.length)currentSearchJobs=toPrepend.concat(currentSearchJobs);
     }
     // 构建搜索结果摘要：含过滤统计 + 恢复统计
-    let summary='找到 '+d.jobs_found+' 条，已保存 '+d.saved+' 条';
+    let summary=scope+'找到 '+d.jobs_found+' 条，已保存 '+d.saved+' 条';
     if(d.restored_from_filtered>0){
       summary+='，已恢复过滤 '+d.restored_from_filtered+' 条';
     }
@@ -2306,7 +2334,7 @@ function doSearch(){
     if(filteredTotal)toastMsg+='，过滤 '+filteredTotal+' 条';
     if(d.restored_from_filtered)toastMsg+='，恢复 '+d.restored_from_filtered+' 条';
     toast(toastMsg,'success');
-  }).catch(err=>{searchInFlight=false;document.getElementById('searchStatus').innerHTML='<div class="status-banner" style="margin-top:8px;">失败: '+esc(err.message)+'</div>';toast('搜索失败: '+err.message,'error');});
+  }).catch(err=>{searchInFlight=false;renderSearchEmpty('本次搜索失败');document.getElementById('searchStatus').innerHTML='<div class="status-banner" style="margin-top:8px;">'+scope+'失败: '+esc(err.message)+'</div>';toast('搜索失败: '+err.message,'error');});
 }
 function loadJobs(){fetch('/api/jobs?limit=50').then(r=>r.json()).then(d=>{currentSearchJobs=[];renderJobs((d.jobs||[]).filter(j=>j.status!=='filtered'));});}
 

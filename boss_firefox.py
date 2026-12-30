@@ -455,6 +455,7 @@ class BossScraper:
         self.headless = headless
         self._pw = self._br = self._ctx = None
         self.page = None
+        self.last_search_issue = ""
 
     def start(self):
         self._pw = sync_playwright().start()
@@ -696,6 +697,7 @@ class BossScraper:
         - areaBusiness= 区县筛选 (行政区划 code, 如 110101=东城区; 见 web/deps.py DISTRICTS)
         """
         t0 = time.time()
+        self.last_search_issue = ""
 
         # 薪资参数: 优先用前端直传的 salary code, 其次用 salary_min/max 转换
         if not salary and salary_min is not None and salary_max is not None:
@@ -802,13 +804,32 @@ class BossScraper:
                 if not j["url"] and j["title"][:12] in lm:
                     j["url"] = lm[j["title"][:12]]
         elapsed = time.time() - t0
+        if not jobs:
+            self.last_search_issue = self._diagnose_empty_search()
         print(f"[search] keyword={keyword} city={city_code} "
               f"loaded={loaded_count} wait={t_wait:.1f}s "
               f"scroll={t_scroll - t_wait:.1f}s total={elapsed:.1f}s "
-              f"found={len(jobs)} via={'dom' if dom_jobs else 'text'}")
+              f"found={len(jobs)} via={'dom' if dom_jobs else 'text'}"
+              + (f" issue={self.last_search_issue}" if self.last_search_issue else ""))
         if elapsed < 1.5:
             print(f"[search] WARN: search finished in {elapsed:.1f}s, may have missed jobs")
         return jobs
+
+    def _diagnose_empty_search(self):
+        """0 条结果时区分登录失效 / 安全验证 / 真无岗位，避免一律报 0 条。"""
+        try:
+            if self._login_prompt_visible():
+                return "登录态已失效，请重新扫码登录"
+            body = self._body_text(4000)
+        except Exception:
+            return "页面读取失败，请检查浏览器状态"
+        block_signals = (
+            "安全验证", "滑动验证", "人机验证", "访问过于频繁",
+            "操作过于频繁", "请稍后再试", "验证码", "系统繁忙",
+        )
+        if any(s in body for s in block_signals):
+            return "触发 BOSS 安全验证或限流，请稍后重试"
+        return "当前关键词/城市/筛选条件下 BOSS 无匹配岗位"
 
     def _filter_by_welfare(self, jobs, welfare_keywords):
         """福利筛选：AND逻辑，所有关键词都必须匹配。"""
@@ -948,13 +969,21 @@ class BossScraper:
         try:
             last_count = 0
             stable_count = 0
+            empty_rounds = 0
             for _ in range(max_scrolls):
                 self.page.evaluate("window.scrollTo(0, document.body.scrollHeight)")
                 time.sleep(random.uniform(0.8, 1.5))
                 cur_count = self.page.locator('a[href*="/job_detail/"]').count()
                 if limit > 0 and cur_count >= limit:
                     break
-                if cur_count == last_count and cur_count > 0:
+                if cur_count == 0:
+                    # 0 卡片时不必空滚满 80 次，连续几轮无卡片即提前退出
+                    empty_rounds += 1
+                    if empty_rounds >= 3:
+                        break
+                    continue
+                empty_rounds = 0
+                if cur_count == last_count:
                     stable_count += 1
                     if stable_count >= stable_rounds:
                         break
