@@ -18,6 +18,7 @@
 | 🛠️ **参与开发 / 提 PR** | [docs/dev/contributing.md](dev/contributing.md) |
 | 📝 **看过滤词草稿 / 规则** | [docs/dev/filter_rules.md](dev/filter_rules.md) |
 | 🔮 **看规划中、未落地的能力** | [docs/plans/llm-analysis-upgrade.md](plans/llm-analysis-upgrade.md) |
+| 📐 **简历↔岗位画像匹配（PRD+TRD）** | [docs/plans/PRD-简历岗位画像匹配.md](plans/PRD-简历岗位画像匹配.md) · [TRD](plans/TRD-简历岗位画像匹配.md) |
 | 🎬 **看产品介绍稿 / 视频口播** | [SCRIPT.md](../SCRIPT.md)（不进 doc 树，保持原位） |
 
 ---
