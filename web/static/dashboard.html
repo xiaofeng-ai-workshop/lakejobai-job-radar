@@ -1585,6 +1585,7 @@ td a:hover{color:var(--accent)}
       <a data-tab="chat"><span class="icon">💬</span><span>聊天回复</span><span class="badge-count" id="navUnread" style="display:none;">0</span></a>
       <a data-tab="wechat"><span class="icon">📱</span><span>微信记录</span></a>
       <a data-tab="settings"><span class="icon">⚙️</span><span>设置</span></a>
+      <a data-tab="capabilities"><span class="icon">🧭</span><span>能力对比</span></a>
     </nav>
     <div class="sidebar-status">
       <div class="row"><span class="dot off" id="browserDot"></span><span>浏览器 <span id="browserStatus">未启动</span></span></div>
@@ -1913,6 +1914,27 @@ td a:hover{color:var(--accent)}
       </div>
     </div>
 
+    <!-- Tab 6: Capabilities -->
+    <div class="tab" id="tab-capabilities">
+      <div class="section"><h3>终端卡片</h3>
+        <div id="capTerminals" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;"></div>
+      </div>
+      <div class="section"><h3>筛选</h3>
+        <div style="display:flex;gap:14px;flex-wrap:wrap;align-items:center;">
+          <label style="display:flex;align-items:center;gap:6px;color:var(--text-2);font-size:12px;"><input type="checkbox" id="capOnlyDiff" onchange="renderCapabilities()">仅看终端差异</label>
+          <label style="display:flex;align-items:center;gap:6px;color:var(--text-2);font-size:12px;"><input type="checkbox" id="capOnlyBrowser" onchange="renderCapabilities()">仅看需浏览器</label>
+          <span style="flex:1"></span>
+          <button class="btn btn-sm" onclick="loadCapabilities()">刷新</button>
+        </div>
+      </div>
+      <div class="section"><h3>能力 × 终端矩阵</h3>
+        <div id="capMatrix"></div>
+      </div>
+      <div class="section"><h3>已知落差（声明 ≠ 实现）</h3>
+        <div id="capCaveats"></div>
+      </div>
+    </div>
+
     </div>
   </main>
 </div>
@@ -1989,6 +2011,79 @@ interest 评估标准（根据完整对话判断对方当前兴趣程度）：
 - medium: 配合沟通、说"方便""可以""好的""聊聊"等、发岗位内容、问基本情况
 - low: 简单打招呼、摸底试探、回复敷衍、未表现出进一步了解的意愿`;
 
+/* ===== Capabilities (只读派生自 /api/capabilities) ===== */
+let capData=null;
+function capEsc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function capState(c,termKey){
+  const t=(capData.terminals||[]).find(x=>x.key===termKey);
+  if(!t)return '—';
+  const base=t.derived_from||termKey;
+  if(!(c.surfaces||[]).includes(base))return '—';
+  const caveat=(capData.caveats||[]).some(x=>x.capability_key===c.key&&(x.terminal===termKey||(t.derived_from&&x.terminal===t.derived_from)));
+  return caveat?'⚠️':'✅';
+}
+async function loadCapabilities(){
+  const box=document.getElementById('capMatrix');
+  box.innerHTML='<div style="color:var(--text-3);font-size:12px;">加载中…</div>';
+  try{
+    const r=await fetch('/api/capabilities');
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    capData=await r.json();
+    renderCapabilities();
+  }catch(e){
+    box.innerHTML='<div style="color:var(--text-3);font-size:12px;">加载失败：'+capEsc(e.message)+' <button class="btn btn-sm" onclick="loadCapabilities()">重试</button></div>';
+  }
+}
+function renderCapabilities(){
+  if(!capData)return;
+  const terms=capData.terminals||[],caveats=capData.caveats||[];
+  document.getElementById('capTerminals').innerHTML=terms.map(t=>
+    '<div style="background:var(--bg-2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;">'+
+    '<div style="font-weight:600;font-size:13px;">'+capEsc(t.title)+(t.derived_from?' <span style="color:var(--text-3);font-size:11px;">（派生）</span>':'')+'</div>'+
+    '<div style="font-family:var(--mono);font-size:11px;color:var(--accent-3);margin:4px 0;">'+capEsc(t.entry)+'</div>'+
+    '<div style="font-size:11px;color:var(--text-2);line-height:1.5;">'+capEsc(t.notes)+'</div></div>').join('');
+  const onlyDiff=document.getElementById('capOnlyDiff').checked;
+  const onlyBrowser=document.getElementById('capOnlyBrowser').checked;
+  const rows=(capData.capabilities||[]).filter(c=>{
+    if(onlyBrowser&&!c.requires_browser)return false;
+    if(onlyDiff){const states=terms.filter(t=>t.key!=='independent').map(t=>capState(c,t.key));if(states.every(s=>s===states[0]))return false;}
+    return true;
+  });
+  const colSpan=terms.length+2;
+  const cols=terms.map(t=>'<th style="padding:8px 10px;text-align:center;white-space:nowrap;">'+capEsc(t.title)+'</th>').join('');
+  let html='<div class="table-wrap"><table style="width:100%;border-collapse:collapse;font-size:12px;">'+
+    '<thead><tr style="background:var(--bg-2);color:var(--text-2);">'+
+    '<th style="padding:8px 10px;text-align:left;">能力（点击展开命令）</th>'+cols+
+    '<th style="padding:8px 10px;text-align:center;">需浏览器</th></tr></thead><tbody>';
+  let lastDomain='';
+  rows.forEach(c=>{
+    if(c.domain!==lastDomain){
+      lastDomain=c.domain;
+      html+='<tr><td colspan="'+colSpan+'" style="padding:8px 10px;background:var(--bg-1);color:var(--text-3);font-weight:600;font-size:11px;">'+capEsc(c.domain)+'</td></tr>';
+    }
+    const cmds=(capData.commands||[]).filter(x=>x.capability_key===c.key);
+    const detail=cmds.length
+      ? '<div style="padding:6px 10px 10px 24px;background:var(--bg-1);font-family:var(--mono);font-size:11px;color:var(--text-2);line-height:1.7;">'+
+        cmds.map(x=>'<div><span style="color:var(--accent-3);">'+capEsc(x.cli)+'</span>'+(x.endpoint?' · '+capEsc(x.endpoint):'')+'</div>').join('')+'</div>'
+      : '<div style="padding:6px 10px 10px 24px;background:var(--bg-1);font-size:11px;color:var(--text-3);">无 CLI 命令（Web / 独立子服务入口）</div>';
+    html+='<tr style="border-top:1px solid var(--border);"><td style="padding:8px 10px;">'+
+      '<details><summary style="cursor:pointer;">'+capEsc(c.title)+'</summary>'+detail+'</details></td>'+
+      terms.map(t=>'<td style="padding:8px 10px;text-align:center;">'+capState(c,t.key)+'</td>').join('')+
+      '<td style="padding:8px 10px;text-align:center;">'+(c.requires_browser?'是':'否')+'</td></tr>';
+  });
+  if(!rows.length)html+='<tr><td colspan="'+colSpan+'" style="padding:14px 10px;color:var(--text-3);text-align:center;">当前筛选下无能力项</td></tr>';
+  html+='</tbody></table></div>';
+  document.getElementById('capMatrix').innerHTML=html;
+  document.getElementById('capCaveats').innerHTML=caveats.length
+    ? '<div class="table-wrap"><table style="width:100%;border-collapse:collapse;font-size:12px;"><thead><tr style="background:var(--bg-2);color:var(--text-2);">'+
+      '<th style="padding:8px 10px;text-align:left;">终端</th><th style="padding:8px 10px;text-align:left;">声明与实现落差</th>'+
+      '<th style="padding:8px 10px;text-align:left;">代码证据</th><th style="padding:8px 10px;text-align:left;">影响</th></tr></thead><tbody>'+
+      caveats.map(x=>'<tr style="border-top:1px solid var(--border);"><td style="padding:8px 10px;">⚠️ '+capEsc(x.terminal)+'</td>'+
+        '<td style="padding:8px 10px;">'+capEsc(x.statement)+'</td><td style="padding:8px 10px;font-family:var(--mono);font-size:11px;color:var(--text-2);">'+capEsc(x.evidence)+'</td>'+
+        '<td style="padding:8px 10px;color:var(--text-2);">'+capEsc(x.impact)+'</td></tr>').join('')+'</tbody></table></div>'
+    : '<div style="color:var(--text-3);font-size:12px;">当前无已核实落差</div>';
+}
+
 function switchTab(tab){
   activeTab=tab;
   document.querySelectorAll('#sideNav a').forEach(a=>a.classList.toggle('active',a.dataset.tab===tab));
@@ -1997,10 +2092,11 @@ function switchTab(tab){
     if(on){t.style.animation='none';t.offsetHeight;t.style.animation='';t.classList.add('active');}
     else{t.classList.remove('active');}
   });
-  document.getElementById('pageTitle').textContent={search:'岗位搜索',applications:'岗位列表',chat:'聊天回复',wechat:'微信记录',settings:'设置'}[tab]||'';
+  document.getElementById('pageTitle').textContent={search:'岗位搜索',applications:'岗位列表',chat:'聊天回复',wechat:'微信记录',settings:'设置',capabilities:'能力对比'}[tab]||'';
   if(tab==='applications'){loadApplications();refreshStatus();}
   if(tab==='chat')loadConversations();
   if(tab==='wechat'){loadWechatExchanges();startWechatAutoRefresh();}else{stopWechatAutoRefresh();}
+  if(tab==='capabilities')loadCapabilities();
 }
 document.querySelectorAll('#sideNav a').forEach(a=>a.addEventListener('click',()=>switchTab(a.dataset.tab)));
 

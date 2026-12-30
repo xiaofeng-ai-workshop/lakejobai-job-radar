@@ -24,7 +24,7 @@ supersedes:
 - 单个 / 批量投递、聊天监控与 AI 自动回复、候选池管理
 - 设置管理（AI Key、简历摘要、每日上限、提示词）、服务启停与诊断
 
-各终端（Web 控制台 / CLI / AI Agent / 独立面试子服务）的可用性矩阵见 [`../30-spec/capability-matrix.v1.0.md`](../30-spec/capability-matrix.v1.0.md)。
+各终端（Web 控制台 / CLI / AI Agent / 独立面试子服务）的可用性矩阵见 [`../30-spec/capability-matrix.v1.0.md`](../30-spec/capability-matrix.v1.0.md)；Web 控制台侧边栏第 6 个标签「能力对比」直接展示动态矩阵与已知落差，数据由只读端点 `GET /api/capabilities` 从 `core/capabilities.py` 派生，不手抄清单。
 
 ## 3. 不能做什么（边界）
 

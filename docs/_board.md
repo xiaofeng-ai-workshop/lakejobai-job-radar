@@ -34,7 +34,9 @@
 | `50-solution/_template.md` | solution | 草稿 | `50-solution/xxx.v1.0.md` |
 | `50-solution/llm-analysis-upgrade.v1.0.md` | solution | 待拍板 | `50-solution/llm-analysis-upgrade.v1.0.md` |
 | `50-solution/resume-profile-match-trd.v1.0.md` | solution | 待拍板 | `50-solution/resume-profile-match-trd.v1.0.md` |
+| `50-solution/terminal-capability-matrix-page.v1.0.md` | solution | 待拍板 | `50-solution/terminal-capability-matrix-page.v1.0.md` |
 | `60-task/_template.md` | task | 草稿 | `60-task/xxx.v1.0.md` |
+| `60-task/terminal-capability-matrix-page-tasks.v1.0.md` | task | 待拍板 | `60-task/terminal-capability-matrix-page-tasks.v1.0.md` |
 | `90-changelog.md` | meta | 已生效 | `90-changelog.md` |
 | `glossary.md` | guide | 已生效 | `glossary.md` |
 

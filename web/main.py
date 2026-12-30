@@ -18,7 +18,7 @@ from boss_state import get_db
 from core.config import get_version
 from web import deps
 from web.deps import chat_monitor_loop, set_monitor_task
-from web.routers import jobs, apply, analyze, chat, settings as settings_router, system
+from web.routers import jobs, apply, analyze, chat, settings as settings_router, system, capabilities
 
 
 def create_app() -> FastAPI:
@@ -56,6 +56,7 @@ def create_app() -> FastAPI:
     app.include_router(chat.router)
     app.include_router(settings_router.router)
     app.include_router(system.router)
+    app.include_router(capabilities.router)
 
     # ── 启动钩子（清理 junk + 启动监控）──
     @app.on_event("startup")

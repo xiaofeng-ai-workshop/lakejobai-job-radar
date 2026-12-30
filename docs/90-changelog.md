@@ -20,6 +20,24 @@ supersedes:
 
 ---
 
+## 2026-12-30 — 终端能力对比页面（T0–T4）
+
+### 新增能力
+
+- `core/capabilities.py` 增 `TERMINALS`、`CAVEATS` 与 `generate_capability_contract()`，能力矩阵、命令集、终端元信息与「声明 ≠ 实现」落差全部由注册表派生
+- 新增只读端点 `GET /api/capabilities`（`web/routers/capabilities.py`），不申请浏览器、不写 SQLite；Agent 列由 CLI 派生并附专属契约说明
+- Web 控制台侧边栏新增第 6 个标签「能力对比」：终端卡片、按域分组矩阵、「仅看终端差异 / 仅看需浏览器」筛选、点击展开命令与端点、落差清单
+- 测试补齐：`tests/test_capabilities.py` 契约断言；`tests/test_web_api.py` 开放接口清单与只读端点冒烟护栏
+
+### 文档同步
+
+- 方案与配对任务清单：`docs/50-solution/terminal-capability-matrix-page.v1.0.md`、`docs/60-task/terminal-capability-matrix-page-tasks.v1.0.md`
+- `docs/10-user-manual/capabilities.v1.0.md` 增页面与端点入口；`docs/_board.md` 刷新
+
+### 边界
+
+- 本批不修复落差清单中已核实的 3 项缺陷（简历优化与沟通话术建议前端未接、CLI `search` 福利参数未透传），属后续独立批次
+
 ## 2026-12-30 — 文档治理模式 B 全量整改
 
 ### 规范落地

@@ -244,3 +244,78 @@ def generate_schema_dict(include_dead: bool = True) -> Dict[str, Any]:
 def generate_capability_matrix() -> List[Dict[str, Any]]:
     """生成 §3.1 能力矩阵行（供文档由注册表派生，不再手搓）。"""
     return [asdict(c) for c in CAPABILITIES]
+
+
+# ──────────────────────────────────────────────
+# 终端契约与「声明 ≠ 实现」落差标注（终端能力对比页真相源）
+# ──────────────────────────────────────────────
+TERMINALS: List[Dict[str, Any]] = [
+    {
+        "key": "web",
+        "title": "Web 控制台",
+        "entry": "http://127.0.0.1:8010",
+        "owner_browser": True,
+        "derived_from": None,
+        "notes": "Firefox 登录态唯一 owner；设置、公司信息抓取与简历导入为 Web 独有。无市场热词报告入口（设计边界）。",
+    },
+    {
+        "key": "cli",
+        "title": "CLI",
+        "entry": "lakejob",
+        "owner_browser": False,
+        "derived_from": None,
+        "notes": "HTTP 客户端委托 Web API，不自开浏览器；两条离线批量报告命令直读 SQLite；无简历导入与设置写入。",
+    },
+    {
+        "key": "agent",
+        "title": "AI Agent",
+        "entry": "lakejob schema + CLI + SKILL.md",
+        "owner_browser": False,
+        "derived_from": "cli",
+        "notes": "与 CLI 共用命令集。契约：schema 动态发现、JSON 信封 {ok,command,data,pagination,error,hints}、错误码 503 未启动 / 500 未登录 / 409 锁忙 / 429 上限 / 404 资源缺失、禁止死循环投递。",
+    },
+    {
+        "key": "independent",
+        "title": "独立子服务",
+        "entry": "interview/main.py",
+        "owner_browser": False,
+        "derived_from": None,
+        "notes": "面试刷题独立数据库，与主服务无共享登录态；依赖本地模型服务与密钥。",
+    },
+]
+
+# 已核实的「声明 ≠ 实现」落差；修复后须同批删除对应条目。
+CAVEATS: List[Dict[str, Any]] = [
+    {
+        "capability_key": "resume_optimize",
+        "terminal": "web",
+        "statement": "简历优化建议后端端点已就绪，前端未对接",
+        "evidence": "web/routers/analyze.py 定义 POST /api/jobs/optimize-resume；web/static/dashboard.html 无该端点调用",
+        "impact": "Web 页面无对应按钮/弹窗，仅可经 API 直接调用",
+    },
+    {
+        "capability_key": "chat_suggestion",
+        "terminal": "web",
+        "statement": "沟通话术建议后端端点已就绪，前端未对接",
+        "evidence": "web/routers/jobs.py 定义 POST /api/jobs/chat-suggestion；web/static/dashboard.html 无该端点调用",
+        "impact": "Web 页面无对应按钮/弹窗，仅可经 API 直接调用",
+    },
+    {
+        "capability_key": "collect",
+        "terminal": "cli",
+        "statement": "CLI search 声明 --welfare 但参数未透传后端",
+        "evidence": "cli/cli.py 构造含 welfare 的 payload 后调用 client.search(keyword, city, count)，未传入 welfare",
+        "impact": "CLI 福利筛选不生效，Web 表单可用",
+    },
+]
+
+
+def generate_capability_contract() -> Dict[str, Any]:
+    """生成终端能力对比页所需的全部只读元数据（单一真相源派生）。"""
+    schema = generate_schema_dict()
+    return {
+        "capabilities": generate_capability_matrix(),
+        "commands": schema["commands"],
+        "terminals": TERMINALS,
+        "caveats": CAVEATS,
+    }

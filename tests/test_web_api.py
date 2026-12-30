@@ -51,6 +51,7 @@ def test_openapi_exposes_core_endpoints(web_app):
         "/api/jobs/analyze",
         "/api/jobs/optimize-resume",
         "/api/jobs/chat-suggestion",
+        "/api/capabilities",
         "/api/conversations",
         "/api/system/relogin",
     ]:
@@ -71,6 +72,7 @@ def test_no_duplicate_operation_ids(web_app):
 # 丢了 asyncio/json/sys/Path/boss_state 函数等 import，路由在 openapi 里一切正常，
 # 真正请求时才 NameError → 500。这里逐个打一遍只读端点，把这类问题钉死在测试里。
 READONLY_ENDPOINTS = [
+    "/api/capabilities",
     "/api/health",
     "/api/status",
     "/api/stats",

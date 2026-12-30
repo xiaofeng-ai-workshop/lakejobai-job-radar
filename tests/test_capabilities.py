@@ -107,3 +107,21 @@ def test_resolve_base_url_settings_over_default():
 def test_resolve_base_url_default_when_empty():
     assert cfg.resolve_base_url("", "") == cfg.DEFAULT_BASE_URL
     assert cfg.resolve_base_url(None, None) == cfg.DEFAULT_BASE_URL
+
+
+# ── 终端能力对比契约（只读派生） ──
+def test_capability_contract_derives_from_registry():
+    data = cap.generate_capability_contract()
+    assert set(data.keys()) == {"capabilities", "commands", "terminals", "caveats"}
+    assert data["capabilities"] == cap.generate_capability_matrix()
+    assert data["commands"] == cap.generate_schema_dict()["commands"]
+    assert [t["key"] for t in data["terminals"]] == ["web", "cli", "agent", "independent"]
+    agent = next(t for t in data["terminals"] if t["key"] == "agent")
+    assert agent["derived_from"] == "cli"
+    valid_keys = {c.key for c in cap.list_capabilities()}
+    valid_terms = {t["key"] for t in data["terminals"]}
+    for item in data["caveats"]:
+        assert set(item.keys()) == {"capability_key", "terminal", "statement", "evidence", "impact"}
+        assert item["capability_key"] in valid_keys
+        assert item["terminal"] in valid_terms
+        assert item["evidence"] and item["impact"]
