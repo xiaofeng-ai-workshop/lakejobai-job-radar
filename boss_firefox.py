@@ -14,7 +14,6 @@ BOSS直聘 AI Agent 岗位采集工具
 
 import argparse
 import csv
-import io
 import json
 import os
 import random
@@ -30,8 +29,12 @@ from urllib.parse import quote_plus, urlencode
 
 from playwright.sync_api import sync_playwright
 
-# Windows 编码修复
-sys.stdout = io.TextIOWrapper(sys.stdout.buffer, encoding="utf-8")
+# Windows 编码修复（就地重配，避免替换 sys.stdout 破坏 pytest 等宿主的输出捕获）
+if hasattr(sys.stdout, "reconfigure"):
+    try:
+        sys.stdout.reconfigure(encoding="utf-8")
+    except Exception:
+        pass
 
 # ── 配置 ──
 TODAY = date.today().isoformat()
