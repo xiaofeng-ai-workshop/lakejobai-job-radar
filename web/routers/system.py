@@ -211,6 +211,16 @@ async def start_automation():
     if deps.automation is not None and deps.automation.page is not None:
         return {"status": "already_started"}
 
+    # 旧实例可能 page 为空但仍持有 Playwright，同线程并存两个实例会破坏 greenlet 驱动
+    if deps.automation is not None:
+        try:
+            await _run_pw(deps.automation.close)
+        except Exception:
+            pass
+        deps.automation = None
+    # 淘汰可能被上次失败启动污染的 Playwright 线程
+    await asyncio.to_thread(deps.reset_pw_executor)
+
     # 在后台线程启动浏览器，避免阻塞事件循环
     def _do_start():
         a = BossAutomation(headless=False)
@@ -270,6 +280,7 @@ async def relogin():
         except Exception:
             pass
         deps.automation = None
+    await asyncio.to_thread(deps.reset_pw_executor)
 
     def _do_relogin():
         a = BossAutomation(headless=False)

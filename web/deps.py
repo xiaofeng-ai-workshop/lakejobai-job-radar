@@ -77,7 +77,6 @@ async def _run_pw(fn, *args, **kwargs):
     """在 Playwright 专属线程中执行同步操作，清除该线程的 asyncio 状态。"""
 
     def _wrapper():
-        # Playwright sync API 检测到 event loop 会拒绝运行，先清掉
         try:
             asyncio.set_event_loop(None)
         except Exception:
@@ -86,6 +85,18 @@ async def _run_pw(fn, *args, **kwargs):
 
     loop = asyncio.get_running_loop()
     return await loop.run_in_executor(_playwright_executor, _wrapper)
+
+
+def reset_pw_executor():
+    """淘汰 Playwright 专属线程并换新。
+
+    Playwright sync API 通过 greenlet 驱动内部 loop，启动失败或实例未关闭时
+    会在该线程残留 _running_loop；强行清除会破坏旧实例的 stop()，
+    因此重新创建浏览器前直接换一个全新的单线程，保证同代操作仍在同一线程。
+    """
+    global _playwright_executor
+    _playwright_executor.shutdown(wait=True)
+    _playwright_executor = ThreadPoolExecutor(max_workers=1, thread_name_prefix="pw")
 
 
 # ══════════════════════════════════════

@@ -95,3 +95,29 @@ def test_readonly_endpoints_smoke(web_app):
         if resp.status_code >= 500:
             failures.append(f"{ep} -> {resp.status_code} {resp.text[:200]}")
     assert not failures, "只读端点 5xx（多为未定义名 / 导入缺失）:\n" + "\n".join(failures)
+
+
+# ── Playwright 专属线程残留 _running_loop 回归护栏 ──
+# Playwright sync API 在 greenlet 中 run_until_complete，启动失败或未关闭时
+# 会在工作线程残留 _running_loop；复用该线程再次 start 会报
+# "using Playwright Sync API inside the asyncio loop"。
+# 修复方式：新建浏览器前调用 reset_pw_executor 淘汰旧线程，而非清 _running_loop
+# （强行清会破坏旧实例的 stop()）。
+def test_reset_pw_executor_discards_stale_loop(web_app):
+    import asyncio
+
+    from web import deps
+
+    async def _case():
+        loop = asyncio.get_running_loop()
+        old_executor = deps._playwright_executor
+        await loop.run_in_executor(old_executor, asyncio._set_running_loop, loop)
+
+        await asyncio.to_thread(deps.reset_pw_executor)
+        assert deps._playwright_executor is not old_executor
+        assert await deps._run_pw(lambda: asyncio._get_running_loop()) is None
+
+        for _ in range(3):
+            assert await deps._run_pw(lambda: asyncio._get_running_loop()) is None
+
+    asyncio.run(_case())

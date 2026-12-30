@@ -112,14 +112,14 @@ def main():
     if args.auto_start:
         try:
             from boss_automation import BossAutomation
-            from web.deps import _playwright_executor, set_automation
+            from web.deps import _run_pw, set_automation
 
             def _do_start():
                 a = BossAutomation(headless=False)
                 a.start()
                 return a
 
-            set_automation(_playwright_executor.submit(_do_start).result())
+            set_automation(asyncio.run(_run_pw(_do_start)))
             print("[OK] 浏览器已启动")
         except Exception as e:
             print(f"[WARN] 自动启动失败: {e}")

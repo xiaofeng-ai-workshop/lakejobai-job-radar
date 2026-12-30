@@ -20,6 +20,23 @@ supersedes:
 
 ---
 
+## 2026-12-30 — 修复浏览器二次启动报 Playwright Sync API inside asyncio loop
+
+### 根因
+
+Playwright 同步 API 通过 greenlet 在专属线程里执行 `run_until_complete`，启动失败或实例未关闭时会在该线程残留 `_running_loop`；原 `web/deps.py:_run_pw` 只调用 `asyncio.set_event_loop(None)`（仅清 `_local._loop`），复用被污染的线程再次 `sync_playwright().start()` 即报错。该问题自历史基线继承，非本轮重构引入。
+
+### 修复
+
+- `web/deps.py`：新增 `reset_pw_executor()`，新建浏览器前淘汰旧单线程池并换新线程；不强清 `_running_loop`（会破坏旧实例的 `stop()`），同代浏览器所有操作仍在同一线程
+- `web/routers/system.py`：`/api/system/start` 与 `/api/system/relogin` 在新建前先关闭旧实例并调用 `reset_pw_executor()`；`web/main.py` 的 `--auto-start` 统一改走 `_run_pw`
+- `tests/test_web_api.py`：补回归测试，验证残留 running loop 的线程被重置后 `_run_pw` 恢复到干净线程
+
+### 验证
+
+- `LAKEJOB_WEB_TESTS=1 .venv/Scripts/python.exe -m pytest -s tests/test_web_api.py` 全通过；全量 pytest 41 passed / 5 skipped；`ruff check web tests/test_web_api.py` 零告警
+- 隔离端到端冒烟：模拟线程污染 → `reset_pw_executor()` → 真实 Playwright driver `start/stop` → 同线程二次 `start/stop` 全部成功（未打开 Firefox、未触发采集）
+
 ## 2026-12-30 — 终端能力对比页面（T0–T4）
 
 ### 新增能力
