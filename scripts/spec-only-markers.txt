@@ -1,0 +1,8 @@
+# 非 spec 层禁止出现的「详细架构段」标记（一行一个，区分大小写）。
+# 本文件由 scripts/check-docs.py 读取；不存在则跳过该检查。
+# 仅放「详细实现级」架构标记，不要放泛词「架构」「设计」等，避免误伤 design/plan 的高层提及。
+节点流图
+State schema
+状态模式（State
+代码结构（
+系统架构（LangGraph
