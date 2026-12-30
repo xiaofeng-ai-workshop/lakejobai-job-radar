@@ -24,7 +24,7 @@ supersedes:
 - 单个 / 批量投递、聊天监控与 AI 自动回复、候选池管理
 - 设置管理（AI Key、简历摘要、每日上限、提示词）、服务启停与诊断
 
-各终端（Web 控制台 / CLI / AI Agent / 独立面试子服务）的可用性矩阵见 [`../architecture/能力矩阵.md`](../architecture/能力矩阵.md)。
+各终端（Web 控制台 / CLI / AI Agent / 独立面试子服务）的可用性矩阵见 [`../30-spec/capability-matrix.v1.0.md`](../30-spec/capability-matrix.v1.0.md)。
 
 ## 3. 不能做什么（边界）
 
@@ -39,4 +39,4 @@ supersedes:
 - CLI 的 `search` 命令声明了福利筛选参数，实际未透传到后端
 - 岗位画像聚类仅停留在方案阶段，无实现代码
 
-完善度分级、逐能力使用方法与已知边界明细以 [`../usage/capabilities.md`](../usage/capabilities.md) 为准；最新状态见 `docs/_board.md`（由脚本生成）。
+完善度分级、逐能力使用方法与已知边界明细以 [`../10-user-manual/capabilities-guide.v1.0.md`](capabilities-guide.v1.0.md) 为准；最新状态见 `docs/_board.md`（由脚本生成）。

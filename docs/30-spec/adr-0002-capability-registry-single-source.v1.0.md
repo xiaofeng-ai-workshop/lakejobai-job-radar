@@ -1,4 +1,18 @@
+---
+target_doc: 30-spec/adr-0002-capability-registry-single-source.v1.0.md
+category: spec
+version: 1.0
+status: ✅ 已生效
+supersedes:
+---
+
 # ADR-0002: 能力注册表 + 配置 单一真相源
+
+> 状态：✅ 已生效
+> 创建时间：2026-09-11
+> 更新时间：2026-12-30
+> 关联规范：`DOC-GOVERNANCE.md` 指向的项目适配层；通用细则按 `doc-governance` skill 的 `SKILL.md` 路由表读取。
+
 
 ## Status
 Accepted
@@ -34,7 +48,7 @@ Accepted
 **关键改动**：
 - `core/capabilities.py`：14 能力 / 20 命令注册表（P0 起；P3 删 2 死链→12 能力 / 20 命令；D2 先下架 server/restart 后撤回，净 0 → **12 能力 / 22 命令**）
 - `cli/schema.json`：由 `core.capabilities.generate_schema_dict()` 派生，唯一真相源
-- `docs/architecture/能力矩阵.md`：由 `core.capabilities` 实时派生（12 能力 × 22 命令矩阵）
+- `docs/30-spec/capability-matrix.v1.0.md`：由 `core.capabilities` 实时派生（12 能力 × 22 命令矩阵）
 - `core/config.py`：新增 `get_runtime_base_url()`（优先级 env > settings 表 > default，CLI 端已接入）+ `get_version()`（读 pyproject.toml=0.1.0 唯一来源）
 - `cli/client.py`：原硬编码 `BASE_URL = os.environ.get(...)` 改为 `get_runtime_base_url()`（P0 收口遗漏，后补）
 - `boss_app.py`（P5 拆为 `web/main.py`）：FastAPI `version="1.0.0"` → `get_version()`（统一为 0.1.0）
@@ -42,4 +56,4 @@ Accepted
 
 **commit 引用**：`2c46213`（P0+P1 含 capabilities 注册表）→ `4293006`（P4-B 含版本号统一 + 文档命令数一致）→ `8889495`（P5 含目录大搬家）
 
-**决策警示**：P0 注册表建好了 `core/config.py` 但 CLI 没接线，是"声称收口实际没接线"——后续复盘发现并已修。记入 [架构重组方案.md §9.2 决策警示](架构重组方案.md)。
+**决策警示**：P0 注册表建好了 `core/config.py` 但 CLI 没接线，是"声称收口实际没接线"——后续复盘发现并已修。记入 [架构重组方案.md §9.2 决策警示](architecture-reorg.v1.0.md)。

@@ -4,7 +4,7 @@
 Web / CLI / 文档（README / SKILL / schema）都由它派生，禁止在别处手搓，
 否则会出现 README / SKILL / schema / 代码 四处命令数与描述对不上的漂移。
 
-设计约束（见 docs/架构重组方案.md 铁律③）：
+设计约束（见 docs/30-spec/architecture-reorg.v1.0.md 铁律③）：
 - 不 import 任何适配器（web / cli / script），core 层零调用面耦合。
 - 纯标准库，可被任意调用面安全 import。
 """

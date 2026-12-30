@@ -1,4 +1,18 @@
+---
+target_doc: 30-spec/adr-0003-no-script-adapter.v1.0.md
+category: spec
+version: 1.0
+status: ✅ 已生效
+supersedes:
+---
+
 # ADR-0003: 不设独立"脚本适配器"
+
+> 状态：✅ 已生效
+> 创建时间：2026-09-11
+> 更新时间：2026-12-30
+> 关联规范：`DOC-GOVERNANCE.md` 指向的项目适配层；通用细则按 `doc-governance` skill 的 `SKILL.md` 路由表读取。
+
 
 ## Status
 Accepted
@@ -44,4 +58,4 @@ Accepted
 
 **commit 引用**：`0ccfb3f`（P2 含 match_report 删除 + 3 CLI 新命令）→ `8889495`（P5 含 lakejob_cli → cli 搬移）→ `b30afc0`（D2 下架 + 全文档同步）→ D2 撤回 commit（恢复 server/restart，底层 = `python -m web.main`）
 
-**决策警示**：旧 `lakejob server` / `lakejob restart` 命令硬编码 `boss_app.py` 路径，P5 后文件已删命令还挂着。**D2 走了一个来回**：先下架（commit `b30afc0`），但用户回测时发现这两条命令的"一键起停服务"能力仍有价值，于是 D2 撤回——恢复 `server` / `restart` 但底层实现从 `python boss_app.py` 改为 `python -m web.main`。记入 [架构重组方案.md §9.2 决策警示](架构重组方案.md)。
+**决策警示**：旧 `lakejob server` / `lakejob restart` 命令硬编码 `boss_app.py` 路径，P5 后文件已删命令还挂着。**D2 走了一个来回**：先下架（commit `b30afc0`），但用户回测时发现这两条命令的"一键起停服务"能力仍有价值，于是 D2 撤回——恢复 `server` / `restart` 但底层实现从 `python boss_app.py` 改为 `python -m web.main`。记入 [架构重组方案.md §9.2 决策警示](architecture-reorg.v1.0.md)。

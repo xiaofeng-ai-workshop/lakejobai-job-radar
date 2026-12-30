@@ -1,4 +1,18 @@
+---
+target_doc: 30-spec/filter-rules.v1.0.md
+category: spec
+version: 1.0
+status: ✅ 已生效
+supersedes:
+---
+
 # 弱关联岗位过滤规则（已落地 `core/analyze.py`，P1 重组从 `match_report.py` 迁出）
+
+> 状态：✅ 已生效
+> 创建时间：2026-09-11
+> 更新时间：2026-12-30
+> 关联规范：`DOC-GOVERNANCE.md` 指向的项目适配层；通用细则按 `doc-governance` skill 的 `SKILL.md` 路由表读取。
+
 
 > 基于 2026-09-10 峰爷列出的样本梳理，已于当日确认并落地；P1 重组迁入 `core/analyze.py`（P2 起 `match_report.py` 已删除）。
 > 规则位置：`core/analyze.py` 模块级 `KW_FILTER_RULES` / `TITLE_NON_TECH_WORDS`；过滤逻辑 `_direction_filter` + `_split_jobs` + `expand_search_kws`；

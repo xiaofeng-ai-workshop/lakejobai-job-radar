@@ -2,7 +2,7 @@
 target_doc: 60-task/xxx.v1.0.md
 category: task
 version: 1.0
-status: ⏳ 待拍板
+status: 📝 草稿
 supersedes:
 product_version: 0.0.1
 ---

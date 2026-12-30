@@ -1,6 +1,6 @@
 """P0 验证：核心注册表与配置单测。
 
-验证目标（对应 docs/架构重组方案.md §8 + 任务表 P0）：
+验证目标（对应 docs/30-spec/architecture-reorg.v1.0.md §8 + 任务表 P0）：
 - capabilities 可导入、12 条能力可解析、CLI schema 可由其生成、能力矩阵可派生；
 - config 配置解析优先级正确（env > settings > default）。
 """

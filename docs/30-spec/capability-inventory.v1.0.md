@@ -1,4 +1,18 @@
+---
+target_doc: 30-spec/capability-inventory.v1.0.md
+category: spec
+version: 1.0
+status: ✅ 已生效
+supersedes:
+---
+
 # lakejobai-job-radar · 项目能力盘点与实现情况（**重组后现状**）
+
+> 状态：✅ 已生效
+> 创建时间：2026-09-11
+> 更新时间：2026-12-30
+> 关联规范：`DOC-GOVERNANCE.md` 指向的项目适配层；通用细则按 `doc-governance` skill 的 `SKILL.md` 路由表读取。
+
 
 > 更新时间：2026-09-15 补充（原 2026-09-11）｜ 口径：以 `core/capabilities.py` 能力注册表（**唯一真相源**）＋ `cli/cli.py` 实测为准。
 >
@@ -17,7 +31,7 @@
 - 新增 `core/` 核心层与 `core/capabilities.py` **单一真相源**；
 - 当前 **12 能力 / 22 命令**，注册表 / 能力矩阵 / schema.json 三方一致；pytest **36 全过**。
 
-**唯一未落地的规划**：岗位画像聚类 `cluster.py`（🔲，仅 `docs/plans/llm-analysis-upgrade.md` 方案，零代码）。原 P0 前的 `smart-send` / `company-preview` 死链已于 P3 下架，现状无死链命令。
+**唯一未落地的规划**：岗位画像聚类 `cluster.py`（🔲，仅 `docs/50-solution/llm-analysis-upgrade.v1.0.md` 方案，零代码）。原 P0 前的 `smart-send` / `company-preview` 死链已于 P3 下架，现状无死链命令。
 
 ---
 
@@ -91,7 +105,7 @@
 
 | 级别 | 项 | 说明 |
 |---|---|---|
-| 🔴 | 岗位画像聚类 `cluster.py` | 仅 `docs/plans/llm-analysis-upgrade.md` 方案（embedding + LLM 命名），`boss_state.py` 无 `job_embeddings`/`report_clusters` 表，零落地。属规划资产。 |
+| 🔴 | 岗位画像聚类 `cluster.py` | 仅 `docs/50-solution/llm-analysis-upgrade.v1.0.md` 方案（embedding + LLM 命名），`boss_state.py` 无 `job_embeddings`/`report_clusters` 表，零落地。属规划资产。 |
 | ✅ 已闭环 | `smart-send` / `company-preview` 死链 | P3 决策⑤A 下架，注册表 / CLI / schema 均无残留，现状无死链命令。 |
 | ℹ️ 待核实 | 简历优化 / 沟通建议前端对接 | 后端 `/api/jobs/optimize-resume`、`/api/jobs/chat-suggestion` 端点齐全（analyze.py / jobs.py），前端 dashboard 实际弹窗对接状态为历史遗留待核实项。 |
 | ⚠️ 已知边界 | **Web 控制台无市场热词分析入口** | 热词仅在 CLI `batch market-report` 出（设计如此，非 bug）；Web 想看某方向热词属新增能力。 |
@@ -148,7 +162,7 @@
 
 **已删除的旧参数（不再存在等价命令）**：
 - `match_report.py` 的 `--per-query`、`--max-total`、`--report-only`、`--resume-file` 随脚本删除而删除。
-- 文档 `docs/usage/web-console.md` 此前误写的 `--per-query` / `--max-total` / `--report-only` / `--max-pages` 已清理。
+- 文档 `docs/10-user-manual/web-console.v1.0.md` 此前误写的 `--per-query` / `--max-total` / `--report-only` / `--max-pages` 已清理。
 
 ### 6.4 已删除 / 已迁移模块
 
@@ -172,15 +186,15 @@
 | `README.md` | 主文档（架构图指向 `web/main.py` + `core/`，CLI 22 命令） |
 | `SKILL.md` | Agent 集成（链向能力矩阵，命令演化日志） |
 | `SCRIPT.md` | 口播文案 |
-| `docs/README.md` | 文档树分流入口 |
-| `docs/architecture/架构重组方案.md` | 重组方案 + 决策记录 |
-| `docs/architecture/能力矩阵.md` | **由注册表实时派生**的 12 能力 × 22 命令矩阵 |
-| `docs/architecture/调用面架构.md` | Web / CLI / 独立脚本 调用面 + P0-P5 落地对照 |
-| `docs/architecture/ADR/0001~0003.md` | 浏览器单例 / 单一真相源 / 不设独立脚本适配器 |
-| `docs/usage/web-console.md` | 场景一~三 + FAQ（参数已对齐 CLI） |
-| `docs/usage/cli-agent.md` / `cli-batch.md` | Agent / 批量集成 |
-| `docs/dev/contributing.md` / `changelog.md` | 贡献约定 / 变更日志 |
-| `docs/plans/llm-analysis-upgrade.md` | **规划方案**（🔲 未落地，含 `--per-query` 等旧参数属历史） |
+| `docs/_board.md` | 文档树分流入口 |
+| `docs/30-spec/architecture-reorg.v1.0.md` | 重组方案 + 决策记录 |
+| `docs/30-spec/capability-matrix.v1.0.md` | **由注册表实时派生**的 12 能力 × 22 命令矩阵 |
+| `docs/30-spec/call-surface-architecture.v1.0.md` | Web / CLI / 独立脚本 调用面 + P0-P5 落地对照 |
+| `docs/30-spec/0001~0003.md` | 浏览器单例 / 单一真相源 / 不设独立脚本适配器 |
+| `docs/10-user-manual/web-console.v1.0.md` | 场景一~三 + FAQ（参数已对齐 CLI） |
+| `docs/10-user-manual/cli-agent.v1.0.md` / `cli-batch.md` | Agent / 批量集成 |
+| `docs/10-user-manual/contributing.v1.0.md` / `changelog.md` | 贡献约定 / 变更日志 |
+| `docs/50-solution/llm-analysis-upgrade.v1.0.md` | **规划方案**（🔲 未落地，含 `--per-query` 等旧参数属历史） |
 | `reports/*.md` | 4 份 09-10 武汉匹配报告 |
 | `scripts/refine_search_kw.py` | 一次性脚本（按标题重写 search_kw） |
 

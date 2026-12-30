@@ -2,7 +2,7 @@
 target_doc: 50-solution/xxx.v1.0.md
 category: solution
 version: 1.0
-status: ⏳ 待拍板
+status: 📝 草稿
 supersedes:
 product_version: 0.0.1
 ---

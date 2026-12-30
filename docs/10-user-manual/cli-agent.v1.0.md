@@ -1,6 +1,20 @@
+---
+target_doc: 10-user-manual/cli-agent.v1.0.md
+category: guide
+version: 1.0
+status: ✅ 已生效
+supersedes:
+---
+
 # CLI 给 AI Agent 用
 
-> 适用：写 AI Agent / 实时脚本想调用 lakejob CLI。批处理用法见 [cli-batch.md](cli-batch.md)，人用 Web 控制台见 [web-console.md](web-console.md)。
+> 状态：✅ 已生效
+> 创建时间：2026-09-11
+> 更新时间：2026-12-30
+> 关联规范：`DOC-GOVERNANCE.md` 指向的项目适配层；通用细则按 `doc-governance` skill 的 `SKILL.md` 路由表读取。
+
+
+> 适用：写 AI Agent / 实时脚本想调用 lakejob CLI。批处理用法见 [cli-batch.md](cli-batch.v1.0.md)，人用 Web 控制台见 [web-console.md](web-console.v1.0.md)。
 
 ---
 
@@ -18,7 +32,7 @@ cd lakejobai-job-radar
 
 - **本地开发入口**（WorkBuddy 等 Agent 装载）：[`SKILL.md`](../../SKILL.md) — Agent 调用约定、JSON 信封、错误处理、subprocess/Node/Shell 示例
 - **命令清单（唯一真相源）**：**`lakejob schema`**（22 条命令，由 `core/capabilities.py` 实时生成，**不要硬编码**）
-- **能力 × 调用面矩阵**：[docs/architecture/能力矩阵.md](../architecture/能力矩阵.md)
+- **能力 × 调用面矩阵**：[docs/30-spec/capability-matrix.v1.0.md](../30-spec/capability-matrix.v1.0.md)
 - **输出 JSON 信封**：`{"ok", "command", "data", "pagination", "error"}` —— 详见 SKILL.md「Output Contract」节
 
 ---
@@ -50,7 +64,7 @@ lakejob status
 
 **完成标准**：
 - `doctor` 返回 `ok=true`
-- `schema` 返回 22 条命令（与 [能力矩阵](../architecture/能力矩阵.md) 一致）
+- `schema` 返回 22 条命令（与 [能力矩阵](../30-spec/capability-matrix.v1.0.md) 一致）
 - `status` 返回 `browser_running: true`
 
 **如 `browser_running: false`**：提示用户在浏览器打开 `http://127.0.0.1:8010`，设置页启动浏览器并扫码登录。

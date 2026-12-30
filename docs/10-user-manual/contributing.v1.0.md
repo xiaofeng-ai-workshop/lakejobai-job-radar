@@ -1,4 +1,18 @@
+---
+target_doc: 10-user-manual/contributing.v1.0.md
+category: guide
+version: 1.0
+status: ✅ 已生效
+supersedes:
+---
+
 # Contributing
+
+> 状态：✅ 已生效
+> 创建时间：2026-09-11
+> 更新时间：2026-12-30
+> 关联规范：`DOC-GOVERNANCE.md` 指向的项目适配层；通用细则按 `doc-governance` skill 的 `SKILL.md` 路由表读取。
+
 
 ## Development Setup
 

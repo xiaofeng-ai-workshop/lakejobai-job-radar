@@ -4,7 +4,7 @@
 >
 > P4 文档归树后，命令段不再手抄。权威清单：
 > - 运行时：`lakejob schema`
-> - 快照版：[docs/architecture/能力矩阵.md](docs/architecture/能力矩阵.md)（12 能力 × 22 命令矩阵）
+> - 快照版：[docs/30-spec/capability-matrix.v1.0.md](docs/30-spec/capability-matrix.v1.0.md)（12 能力 × 22 命令矩阵）
 
 ## Install
 
@@ -44,7 +44,7 @@ lakejob status                         # 检查登录态
 
 完成标准：
 - `lakejob doctor` 返回 `ok=true`
-- `lakejob schema` 返回 22 个可用命令（与 [能力矩阵](docs/architecture/能力矩阵.md) 一致）
+- `lakejob schema` 返回 22 个可用命令（与 [能力矩阵](docs/30-spec/capability-matrix.v1.0.md) 一致）
 - `lakejob status` 返回 `browser_running: true`
 
 **如 `browser_running: false`**：提示用户在浏览器打开 `http://127.0.0.1:8010`，设置页启动浏览器并扫码登录。
@@ -84,7 +84,7 @@ lakejob stats
 > lakejob schema            # 22 条命令 JSON，由注册表实时生成
 > ```
 >
-> 快照版（按能力分组，含 Web/CLI 可用性）：[docs/architecture/能力矩阵.md](docs/architecture/能力矩阵.md)
+> 快照版（按能力分组，含 Web/CLI 可用性）：[docs/30-spec/capability-matrix.v1.0.md](docs/30-spec/capability-matrix.v1.0.md)
 >
 > 命令数演化（防止"三处漂移"）：
 > - P0 末：20 命令

@@ -1,4 +1,18 @@
+---
+target_doc: 90-changelog.md
+category: meta
+version: 1.0
+status: ✅ 已生效
+supersedes:
+---
+
 # 更新日志
+
+> 状态：✅ 已生效
+> 创建时间：2026-09-11
+> 更新时间：2026-12-30
+> 关联规范：`DOC-GOVERNANCE.md` 指向的项目适配层；通用细则按 `doc-governance` skill 的 `SKILL.md` 路由表读取。
+
 
 > 合并来源：`CHANGELOG.md`（版本发布日志 v4.0–v4.2）
 > 　　　+ `CHANGES.md`（fork 优化变更 7 节：去重/翻页/公司信息/HR活跃/UI/CLI/DB）
@@ -6,7 +20,24 @@
 
 ---
 
-# 更新日志
+## 2026-12-30 — 文档治理模式 B 全量整改
+
+### 规范落地
+
+- 新增根 `DOC-GOVERNANCE.md` 指针、`docs/30-spec/doc-governance.v1.0.md` 项目适配层、`docs/glossary.md`、`docs/90-changelog.md`（由 `dev/changelog.md` 迁移）
+- 补齐 `30-spec/`、`40-requirement/` 的 `_template.md`；`docs/_board.md` 由脚本生成，旧 `docs/README.md` 删除，索引收敛为唯一看板
+- 回写 `scripts/check-docs.py`、`scripts/archive-docs.py`、`scripts/spec-only-markers.txt` 与 `scripts/docgovernance/`，门禁 FAIL 清零
+
+### 目录归位与命名
+
+- 17 篇既有文档补五字段 front-matter、四态标签与创建/更新时间，文件名统一 ASCII kebab-case + 两段式版本号
+- 旧 `architecture/` → `30-spec/`、`dev/` → `10-user-manual/`、`plans/` → `40-requirement/` 与 `50-solution/`、`usage/` → `10-user-manual/`；`dev/changelog.md` → 根 `90-changelog.md`
+- 同步改写根 `README.md` / `SKILL.md` / `core/capabilities.py` / `core/config.py` / `tests/test_capabilities.py` 及全部文档互链，修复 4 处历史失效相对链接
+
+### 四态裁定
+
+- 3 篇未落地规划（简历岗位画像匹配 PRD/TRD、LLM 分析升级方案）标 `⏳ 待拍板`，保留在 `_board.md` 可见
+- 3 篇架构决策记录、架构重组基线、能力盘点/矩阵、调用面架构、过滤规则及全部用户手册标 `✅ 已生效`；本批无归档动作
 
 ## 2026-09-15 — 采集链路修复 + 文档对齐（未发布）
 
@@ -18,7 +49,7 @@
 
 ### 📝 文档
 
-- 新增 `docs/usage/capabilities.md`：12 能力 + 22 命令的**使用方法 + 完善度标注 + 已知边界**（含 Web 无热词入口、CLI 无简历文件导入等不完善项）
+- 新增 `docs/10-user-manual/capabilities-guide.v1.0.md`：12 能力 + 22 命令的**使用方法 + 完善度标注 + 已知边界**（含 Web 无热词入口、CLI 无简历文件导入等不完善项）
 - 修正 `web-console.md` / `cli-batch.md` / `能力盘点.md` 中 `collect --count` 默认 60 的文档漂移（对齐代码真实值 20）
 - `能力盘点.md` §五 缺口补：Web 无市场热词入口、CLI 无简历文件导入、前端表单默认值回填疑似回归、两处采集 500 bug 已修
 

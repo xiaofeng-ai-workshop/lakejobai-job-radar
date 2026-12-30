@@ -1,7 +1,21 @@
+---
+target_doc: 10-user-manual/cli-batch.v1.0.md
+category: guide
+version: 1.0
+status: ✅ 已生效
+supersedes:
+---
+
 # CLI 批处理用法
 
+> 状态：✅ 已生效
+> 创建时间：2026-09-11
+> 更新时间：2026-12-30
+> 关联规范：`DOC-GOVERNANCE.md` 指向的项目适配层；通用细则按 `doc-governance` skill 的 `SKILL.md` 路由表读取。
+
+
 > 适用：写定时任务 / 自动化脚本 / 跑日报 / Agent 离线批处理。
-> 与 [cli-agent.md](cli-agent.md)（实时调用）和 [web-console.md](web-console.md)（人用）三足并立。
+> 与 [cli-agent.md](cli-agent.v1.0.md)（实时调用）和 [web-console.md](web-console.v1.0.md)（人用）三足并立。
 
 ---
 
@@ -146,8 +160,8 @@ lakejob batch match-report --only-new --new-since-minutes 30
 
 ## 进一步
 
-- [docs/usage/web-console.md](web-console.md) — Web 控制台日常用法
-- [docs/usage/cli-agent.md](cli-agent.md) — Agent / 实时调用
-- [docs/architecture/能力矩阵.md](../architecture/能力矩阵.md) — 能力清单
-- [docs/architecture/调用面架构.md](../architecture/调用面架构.md) — CLI / Web 适配器关系
-- [docs/dev/changelog.md](../dev/changelog.md) — 历史变更（v4.2 含 `match_report.py` 诞生）
+- [docs/10-user-manual/web-console.v1.0.md](web-console.v1.0.md) — Web 控制台日常用法
+- [docs/10-user-manual/cli-agent.v1.0.md](cli-agent.v1.0.md) — Agent / 实时调用
+- [docs/30-spec/capability-matrix.v1.0.md](../30-spec/capability-matrix.v1.0.md) — 能力清单
+- [docs/30-spec/call-surface-architecture.v1.0.md](../30-spec/call-surface-architecture.v1.0.md) — CLI / Web 适配器关系
+- [docs/90-changelog.md](../90-changelog.md) — 历史变更（v4.2 含 `match_report.py` 诞生）

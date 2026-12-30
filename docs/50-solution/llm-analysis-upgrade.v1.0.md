@@ -1,5 +1,18 @@
+---
+target_doc: 50-solution/llm-analysis-upgrade.v1.0.md
+category: solution
+version: 1.0
+status: ⏳ 待拍板
+supersedes:
+---
+
+> 状态：⏳ 待拍板
+> 创建时间：2026-09-11
+> 更新时间：2026-12-30
+> 关联规范：`DOC-GOVERNANCE.md` 指向的项目适配层；通用细则按 `doc-governance` skill 的 `SKILL.md` 路由表读取。
+
 > ⚠️ **本文件为「未落地方案」**，仅供 review 与规划参考，**不反映当前已交付能力**。
-> 架构重组 §5.4 文档归树（2026-09-11）：从 `docs/llm-analysis-upgrade-plan.md` 移入 `docs/plans/`，加此横幅以避免与已交付文档混淆。
+> 架构重组 §5.4 文档归树（2026-09-11）：从 `docs/llm-analysis-upgrade-plan.md` 移入 `docs/40-requirement/`，加此横幅以避免与已交付文档混淆。
 > 实现优先级（v1 头脑风暴，用户确认）：① 画像聚类（纯 JD） → ② 匹配度多维核算 → ③ 求职策略层。
 
 # LLM 分析升级方案 · 岗位报告

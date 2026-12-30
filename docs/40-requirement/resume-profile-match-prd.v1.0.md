@@ -1,6 +1,19 @@
+---
+target_doc: 40-requirement/resume-profile-match-prd.v1.0.md
+category: requirement
+version: 1.0
+status: ⏳ 待拍板
+supersedes:
+---
+
+> 状态：⏳ 待拍板
+> 创建时间：2026-12-30
+> 更新时间：2026-12-30
+> 关联规范：`DOC-GOVERNANCE.md` 指向的项目适配层；通用细则按 `doc-governance` skill 的 `SKILL.md` 路由表读取。
+
 > ⚠️ **本文件为「未落地方案」**，仅供 review 与规划参考，**不反映当前已交付能力**。
-> 架构重组 §5.4 文档归树（2026-09-11）后，规划类文档统一进 `docs/plans/`；本文件加此横幅以避免与已交付文档混淆。
-> 关联文档：[TRD-简历岗位画像匹配.md](TRD-简历岗位画像匹配.md)（技术设计，含精确代码改动点）
+> 架构重组 §5.4 文档归树（2026-09-11）后，规划类文档统一进 `docs/40-requirement/`；本文件加此横幅以避免与已交付文档混淆。
+> 关联文档：[TRD-简历岗位画像匹配.md](../50-solution/resume-profile-match-trd.v1.0.md)（技术设计，含精确代码改动点）
 
 # PRD — 简历 vs 岗位画像匹配（选项 A）
 
@@ -41,7 +54,7 @@
 |---|---|
 | ❌ 不改 `match-report` | 选项 A 只新增；逐 JD 打分行为完全保留 |
 | ❌ 不做逐 JD 下钻报告 | 那是选项 B 范畴（先画像定级、再逐 JD 下钻） |
-| ❌ 不引入 embedding / 聚类 | `docs/plans/llm-analysis-upgrade.md` 第一阶段 `cluster.py` 是独立规划（JD 侧多画像聚类） |
+| ❌ 不引入 embedding / 聚类 | `docs/50-solution/llm-analysis-upgrade.v1.0.md` 第一阶段 `cluster.py` 是独立规划（JD 侧多画像聚类） |
 | ❌ 不动 DB schema | 纯读 SQLite + 复用 `match_cache.json` |
 | ❌ 本期不做 Web 端点 | CLI 为主；Web 入口（`/api/analyze/profile`）留待后续（见 TRD §9） |
 

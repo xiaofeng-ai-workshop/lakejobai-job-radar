@@ -1,4 +1,18 @@
+---
+target_doc: 30-spec/architecture-reorg.v1.0.md
+category: spec
+version: 1.0
+status: ✅ 已生效
+supersedes:
+---
+
 # 架构重组方案（落地版）
+
+> 状态：✅ 已生效
+> 创建时间：2026-09-11
+> 更新时间：2026-12-30
+> 关联规范：`DOC-GOVERNANCE.md` 指向的项目适配层；通用细则按 `doc-governance` skill 的 `SKILL.md` 路由表读取。
+
 
 > **范围**：不新增功能，只整理「功能架构 + 技术架构 + 文档架构」。当前未完成 / 不完善的功能保留不动。
 > **状态**：P0–P5 全部完成，2026-09-10 ~ 2026-09-11 落地（commit `2c46213` → `8889495` → `5178c57`）。本文件既是方案也是决策记录。
@@ -62,7 +76,7 @@
 
 ### 3.1 能力矩阵（落地版，12 条）
 
-> 详细矩阵见 [`能力矩阵.md`](能力矩阵.md)，由 `core/capabilities.py` 实时派生。
+> 详细矩阵见 [`能力矩阵.md`](capability-matrix.v1.0.md)，由 `core/capabilities.py` 实时派生。
 
 | 域 | 能力 key | 标题 | 暴露面 | 浏览器 |
 |----|----------|------|--------|--------|
@@ -269,10 +283,10 @@ lakejobai-job-radar/
 ### 5.1 重组前问题（已解决）
 
 - ✅ 9 个文档散落顶层 + `docs/` → 全部归位到 `docs/{architecture,dev,plans,usage}/`
-- ✅ 两份 changelog（`CHANGELOG` + `CHANGES`）冗余 → 合并为 `docs/dev/changelog.md`，删原两份
-- ✅ `filter_rules_draft.md` 内容已落地名字还叫 draft → 改名 `docs/dev/filter_rules.md`
+- ✅ 两份 changelog（`CHANGELOG` + `CHANGES`）冗余 → 合并为 `docs/90-changelog.md`，删原两份
+- ✅ `filter_rules_draft.md` 内容已落地名字还叫 draft → 改名 `docs/30-spec/filter-rules.v1.0.md`
 - ✅ 命令数三处漂移（README 18 / SKILL 16 / schema 14 / 代码 20）→ 全部由 `core/capabilities.py` 派生，**权威源 22**
-- ✅ `llm-analysis-upgrade-plan.md` 是未落地方案 → 头部加 ⚠️ 横幅，移入 `docs/plans/`
+- ✅ `llm-analysis-upgrade-plan.md` 是未落地方案 → 头部加 ⚠️ 横幅，移入 `docs/40-requirement/`
 
 ### 5.2 文档树（已落地）
 
@@ -312,10 +326,10 @@ docs/
 
 | 动作 | 说明 | 状态 |
 |------|------|------|
-| 改名 | `filter_rules_draft.md` → `docs/dev/filter_rules.md` | ✅ P4 |
-| 合并 | `CHANGES.md` 并入 `CHANGELOG.md` → `docs/dev/changelog.md`，删原两份 | ✅ P4 |
-| 标注 | `llm-analysis-upgrade-plan.md` → `docs/plans/`，头部加「未落地方案」 | ✅ P4 |
-| 分流 | README 改薄入口；SKILL 专注 Agent；批处理用法 → `docs/usage/cli-batch.md` | ✅ P4 |
+| 改名 | `filter_rules_draft.md` → `docs/30-spec/filter-rules.v1.0.md` | ✅ P4 |
+| 合并 | `CHANGES.md` 并入 `CHANGELOG.md` → `docs/90-changelog.md`，删原两份 | ✅ P4 |
+| 标注 | `llm-analysis-upgrade-plan.md` → `docs/40-requirement/`，头部加「未落地方案」 | ✅ P4 |
+| 分流 | README 改薄入口；SKILL 专注 Agent；批处理用法 → `docs/10-user-manual/cli-batch.v1.0.md` | ✅ P4 |
 | 生成 | README / SKILL 命令与 API 段落改为引用注册表产物 | ✅ P4 |
 
 ---
@@ -406,7 +420,7 @@ docs/
 
 - 新增 `core/__init__.py`、`core/capabilities.py`（14 能力 + 20 CLI 命令注册表，唯一真相源）、`core/config.py`（配置统一起步）。
   - ⚠️ 复盘（2026-09-11）：P0 初版只建了 `core/config.py` 模块，**未接线**——CLI 仍直接 `os.environ.get("LAKEJOB_API", ...)`，没走 `get_runtime_base_url()`，ADR-0002「env>settings>default」统一优先级没落地。已于 2026-09-11 补齐：CLI `BASE_URL` 改为 `core.config.get_runtime_base_url()`（env 优先、其次 settings 表、最后默认），消除「CLI 读 env / Web 读表」两边不一致。
-- 新增 `docs/architecture/ADR/0001~0003`。
+- 新增 `docs/30-spec/0001~0003`。
 - 新增 `tests/test_capabilities.py`，13 项单测全过。
 - `lakejob schema` 改为由注册表实时生成；`lakejob_cli/schema.json`（现 `cli/schema.json`）重写为注册表产物（20 个真实命令）。
 - 验证：导入无报错；CLI schema 可由其生成（端到端 `lakejob schema` 输出合法 JSON）；配置优先级 env>settings>default 正确。
@@ -443,8 +457,8 @@ docs/
 
 #### P4 文档归树 + 版本号单一来源（commit `b830ef0` + `4293006`，2026-09-11）
 
-- **§5.4 执行**：`git mv CONTRIBUTING.md docs/dev/contributing.md`、`filter_rules_draft.md docs/dev/filter_rules.md`、`docs/llm-analysis-upgrade-plan.md docs/plans/llm-analysis-upgrade.md`（头部加 ⚠️「未落地方案」横幅）、`项目能力盘点.md docs/architecture/能力盘点.md`、`docs/调用面架构梳理.md docs/architecture/调用面架构.md`、`docs/架构重组方案.md docs/architecture/`、`docs/usage-guide.md docs/usage/web-console.md`、`CHANGELOG.md`+`CHANGES.md` 删 + 合并产物 `docs/dev/changelog.md`。
-- **内容改写（Step B）**：新建 `docs/README.md`（顶层薄入口：人/Agent/批处理三向分流）、`docs/usage/cli-agent.md`、`docs/usage/cli-batch.md`、`docs/architecture/能力矩阵.md`（由 `core/capabilities.py` 实时派生）。改写项目根 `README.md`（582 → 190 行）+ `SKILL.md`（删手抄 18 条 Commands Reference 表）。
+- **§5.4 执行**：`git mv CONTRIBUTING.md docs/10-user-manual/contributing.v1.0.md`、`filter_rules_draft.md docs/30-spec/filter-rules.v1.0.md`、`docs/llm-analysis-upgrade-plan.md docs/50-solution/llm-analysis-upgrade.v1.0.md`（头部加 ⚠️「未落地方案」横幅）、`项目能力盘点.md docs/30-spec/capability-inventory.v1.0.md`、`docs/调用面架构梳理.md docs/30-spec/call-surface-architecture.v1.0.md`、`docs/30-spec/architecture-reorg.v1.0.md docs/30-spec/`、`docs/usage-guide.md docs/10-user-manual/web-console.v1.0.md`、`CHANGELOG.md`+`CHANGES.md` 删 + 合并产物 `docs/90-changelog.md`。
+- **内容改写（Step B）**：新建 `docs/_board.md`（顶层薄入口：人/Agent/批处理三向分流）、`docs/10-user-manual/cli-agent.v1.0.md`、`docs/10-user-manual/cli-batch.v1.0.md`、`docs/30-spec/capability-matrix.v1.0.md`（由 `core/capabilities.py` 实时派生）。改写项目根 `README.md`（582 → 190 行）+ `SKILL.md`（删手抄 18 条 Commands Reference 表）。
 - **版本号统一**：`boss_app.py` FastAPI `version="1.0.0"` → `version=get_version()`，新增 `core.config.get_version()` 读 `pyproject.toml`。
 - 验证对照 §8「文档命令数一致」v5：权威源 22 / schema.json 22 / 能力矩阵 22 全覆盖 / README badge `CLI-22_Commands` / SKILL 22 声明 + 删手抄表 / 全 7 项 ✅。
 

@@ -12,14 +12,14 @@
 
 [![Python](https://img.shields.io/badge/Python-≥3.10-3776AB?logo=python&logoColor=white&style=for-the-badge)](https://python.org)
 [![License](https://img.shields.io/badge/License-MIT-22c55e?style=for-the-badge)](LICENSE)
-[![CLI](https://img.shields.io/badge/CLI-22_Commands-ec4899?style=for-the-badge)](docs/architecture/能力矩阵.md)
+[![CLI](https://img.shields.io/badge/CLI-22_Commands-ec4899?style=for-the-badge)](docs/30-spec/capability-matrix.v1.0.md)
 [![Web](https://img.shields.io/badge/Web-Dark_UI-8b5cf6?style=for-the-badge)](#-三大用法入口)
 [![AI](https://img.shields.io/badge/AI-DeepSeek%20%7C%20OpenRouter%20%7C%20MiMo-3b82f6?style=for-the-badge)](#-ai-模型配置)
 [![PRs Welcome](https://img.shields.io/badge/PRs-Welcome-brightgreen?style=for-the-badge)](https://github.com/xiaofeng-ai-workshop/lakejobai-job-radar/pulls)
 
 <br>
 
-**你是哪种读者？** → [docs/README.md](docs/README.md) 文档分流入口
+**你是哪种读者？** → [docs/_board.md](docs/_board.md) 文档分流入口
 
 </div>
 
@@ -70,7 +70,7 @@ playwright install firefox
 > **Windows 用户注意**：cmd/PowerShell 不支持 `#` 行内注释，请勿照抄带注释的命令，分条执行即可。
 > 若 `playwright install` 失败，参阅 [诊断与排障](#-诊断与排障)。
 
-新手请读 **[📖 使用指南（Web 控制台）](docs/usage/web-console.md)**：从安装、扫码登录到「指定城市+岗位采集 JD → 匹配度报告」的完整流程。
+新手请读 **[📖 使用指南（Web 控制台）](docs/10-user-manual/web-console.v1.0.md)**：从安装、扫码登录到「指定城市+岗位采集 JD → 匹配度报告」的完整流程。
 
 ---
 
@@ -120,7 +120,7 @@ $ lakejob apply-batch                                          # 投递所有待
 $ lakejob status                                               # 看浏览器+今日统计
 ```
 
-**22 条命令清单**：[docs/architecture/能力矩阵.md](docs/architecture/能力矩阵.md)（按能力分组）· 运行时 `lakejob schema`
+**22 条命令清单**：[docs/30-spec/capability-matrix.v1.0.md](docs/30-spec/capability-matrix.v1.0.md)（按能力分组）· 运行时 `lakejob schema`
 
 ---
 
@@ -128,15 +128,15 @@ $ lakejob status                                               # 看浏览器+�
 
 | 场景 | 文档 |
 |---|---|
-| 👤 日常 Web 投简历 / 看聊天 | [docs/usage/web-console.md](docs/usage/web-console.md) |
-| 🤖 AI Agent 实时调用 CLI | [docs/usage/cli-agent.md](docs/usage/cli-agent.md) · [SKILL.md](SKILL.md) |
-| ⏰ 定时任务 / 批处理 / 跑日报 | [docs/usage/cli-batch.md](docs/usage/cli-batch.md) |
+| 👤 日常 Web 投简历 / 看聊天 | [docs/10-user-manual/web-console.v1.0.md](docs/10-user-manual/web-console.v1.0.md) |
+| 🤖 AI Agent 实时调用 CLI | [docs/10-user-manual/cli-agent.v1.0.md](docs/10-user-manual/cli-agent.v1.0.md) · [SKILL.md](SKILL.md) |
+| ⏰ 定时任务 / 批处理 / 跑日报 | [docs/10-user-manual/cli-batch.v1.0.md](docs/10-user-manual/cli-batch.v1.0.md) |
 
 **架构与能力**：
-- [docs/architecture/调用面架构.md](docs/architecture/调用面架构.md) — Web / CLI 适配器拆分
-- [docs/architecture/架构重组方案.md](docs/architecture/架构重组方案.md) — P0~P5 决策与 ADR
-- [docs/architecture/能力矩阵.md](docs/architecture/能力矩阵.md) — 12 能力 × 22 命令矩阵（由注册表派生）
-- [docs/architecture/能力盘点.md](docs/architecture/能力盘点.md) — 现有能力盘点
+- [docs/30-spec/call-surface-architecture.v1.0.md](docs/30-spec/call-surface-architecture.v1.0.md) — Web / CLI 适配器拆分
+- [docs/30-spec/architecture-reorg.v1.0.md](docs/30-spec/architecture-reorg.v1.0.md) — P0~P5 决策与 ADR
+- [docs/30-spec/capability-matrix.v1.0.md](docs/30-spec/capability-matrix.v1.0.md) — 12 能力 × 22 命令矩阵（由注册表派生）
+- [docs/30-spec/capability-inventory.v1.0.md](docs/30-spec/capability-inventory.v1.0.md) — 现有能力盘点
 
 ---
 
@@ -183,7 +183,7 @@ Web 浏览器                  FastAPI (web/main.py)             BOSS 直聘
 | AI | OpenAI Chat Completions 兼容 API |
 | 风控绕开 | `page.evaluate(fetch)` 浏览器内调用，自动带 cookie/referer |
 
-完整架构与决策：[docs/architecture/](docs/architecture/)
+完整架构与决策：[docs/30-spec/](docs/30-spec/)
 
 ---
 
@@ -228,7 +228,7 @@ lakejob status             # 浏览器运行状态
 ## 📑 版本
 
 包版本以 [`pyproject.toml`](pyproject.toml) 为**唯一来源**（运行时 `core.config.get_version()` 读取）。
-完整变更历史：[docs/dev/changelog.md](docs/dev/changelog.md)
+完整变更历史：[docs/90-changelog.md](docs/90-changelog.md)
 
 ---
 

@@ -25,7 +25,7 @@ supersedes:
 2. 启动控制台：`lakejob server --start --port 8010`（等价 `python -m web.main --port 8010`）。
 3. 浏览器打开 `http://127.0.0.1:8010`，在「设置」页启动浏览器并扫码登录。
 4. 环境自检：`lakejob doctor`、`lakejob schema`、`lakejob status`。
-5. 采集与出报告：按 [`../usage/web-console.md`](../usage/web-console.md) 场景一执行，或按 [`../usage/cli-batch.md`](../usage/cli-batch.md) 用 `lakejob collect` + `lakejob batch match-report`。
+5. 采集与出报告：按 [`../10-user-manual/web-console.v1.0.md`](../10-user-manual/web-console.v1.0.md) 场景一执行，或按 [`../10-user-manual/cli-batch.v1.0.md`](../10-user-manual/cli-batch.v1.0.md) 用 `lakejob collect` + `lakejob batch match-report`。
 
 ## 3. 完成判据
 
@@ -38,7 +38,7 @@ supersedes:
 | 诉求 | 去哪读 |
 |---|---|
 | 安装、快速开始、架构总览 | 根 `README.md` |
-| 新手分步操作 | [`../usage/web-console.md`](../usage/web-console.md) |
-| 命令清单与能力矩阵 | [`../architecture/能力矩阵.md`](../architecture/能力矩阵.md)（运行时 `lakejob schema`） |
-| 系统能力、完善度与已知边界 | [`../usage/capabilities.md`](../usage/capabilities.md) |
+| 新手分步操作 | [`../10-user-manual/web-console.v1.0.md`](../10-user-manual/web-console.v1.0.md) |
+| 命令清单与能力矩阵 | [`../30-spec/capability-matrix.v1.0.md`](../30-spec/capability-matrix.v1.0.md)（运行时 `lakejob schema`） |
+| 系统能力、完善度与已知边界 | [`../10-user-manual/capabilities-guide.v1.0.md`](../10-user-manual/capabilities-guide.v1.0.md) |
 | 全部受管文档索引 | `docs/_board.md`（由脚本生成） |

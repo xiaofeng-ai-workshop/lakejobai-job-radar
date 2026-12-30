@@ -1,4 +1,18 @@
+---
+target_doc: 30-spec/adr-0001-browser-singleton-web.v1.0.md
+category: spec
+version: 1.0
+status: ✅ 已生效
+supersedes:
+---
+
 # ADR-0001: 浏览器（Firefox profile）单例归 Web 控制台独占
+
+> 状态：✅ 已生效
+> 创建时间：2026-09-11
+> 更新时间：2026-12-30
+> 关联规范：`DOC-GOVERNANCE.md` 指向的项目适配层；通用细则按 `doc-governance` skill 的 `SKILL.md` 路由表读取。
+
 
 ## Status
 Accepted
@@ -35,4 +49,4 @@ Firefox profile 不能同时被两个进程持有，否则登录态互相踩、�
 
 **commit 引用**：`2c46213`（P0+P1）→ `0ccfb3f`（P2 含 BrowserGate）→ `b830ef0`（P4 含 4 文档归树）
 
-**决策警示**：P2 初版只包了 7 个路由，后续复盘发现漏 5 个（`apply`/`apply-batch`/`open-conversation`/`heartbeat`/`navigate-chat`），已全部补齐——记入 [架构重组方案.md §9.2 决策警示](架构重组方案.md)。
+**决策警示**：P2 初版只包了 7 个路由，后续复盘发现漏 5 个（`apply`/`apply-batch`/`open-conversation`/`heartbeat`/`navigate-chat`），已全部补齐——记入 [架构重组方案.md §9.2 决策警示](architecture-reorg.v1.0.md)。

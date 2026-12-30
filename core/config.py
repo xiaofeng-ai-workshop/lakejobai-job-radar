@@ -1,6 +1,6 @@
 """core/config.py — 配置统一起步（单一真相源之配置侧）。
 
-原则（见 docs/架构重组方案.md ADR-0002 配置统一）：
+原则（见 docs/30-spec/architecture-reorg.v1.0.md ADR-0002 配置统一）：
 - 运行时以 `settings` 表为权威；env 仅作为启动注入 / 回退。
 - 同一配置项绝不允许 CLI 读 env、Web 读表导致两边值不同。
 - 本模块是纯函数 + 懒导入，可被任意调用面安全 import，也便于单测。

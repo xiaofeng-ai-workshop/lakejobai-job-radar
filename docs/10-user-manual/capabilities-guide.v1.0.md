@@ -1,7 +1,21 @@
+---
+target_doc: 10-user-manual/capabilities-guide.v1.0.md
+category: guide
+version: 1.0
+status: ✅ 已生效
+supersedes:
+---
+
 # 系统能力清单与使用方法
 
+> 状态：✅ 已生效
+> 创建时间：2026-12-30
+> 更新时间：2026-12-30
+> 关联规范：`DOC-GOVERNANCE.md` 指向的项目适配层；通用细则按 `doc-governance` skill 的 `SKILL.md` 路由表读取。
+
+
 > 目标：一眼看清 lakejob 当前**到底能干嘛、怎么干**（CLI 命令 / Web 入口），以及哪些还**不完善 / 是已知边界**。
-> 权威源：[`core/capabilities.py`](../../core/capabilities.py)（12 能力 / 22 命令注册表）。命令细节见 [能力矩阵](../architecture/能力矩阵.md)；架构见 [调用面架构](../architecture/调用面架构.md)。
+> 权威源：[`core/capabilities.py`](../../core/capabilities.py)（12 能力 / 22 命令注册表）。命令细节见 [能力矩阵](../30-spec/capability-matrix.v1.0.md)；架构见 [调用面架构](../30-spec/call-surface-architecture.v1.0.md)。
 >
 > **完善度图例**：✅ 完整可用 ｜ ⚠️ 部分可用（有前置条件或前端未完全对接）｜ 🔲 仅规划、零代码
 
@@ -154,8 +168,8 @@ Web 设置页：浏览器启停、AI 模型配置（DeepSeek/OpenRouter/MiMo/自
 | ⚠️ 不便 | **CLI 无本地简历文件导入命令** | 简历只能 Web 设置页粘贴，或 Python 直写 `settings.resume_summary` | `analyze.py` 报错里的 `--resume-file` 是过时文案 |
 | ⚠️ 疑似回归 | **前端搜索表单默认值未从 settings 回填** | 每次抓岗要手填关键词/城市，疑似 P5 重构丢失预填 | 待核实（数据层 `search_kw` 未被覆盖，仅 UI 预填丢失） |
 | ⚠️ 待核实 | **简历优化 / 沟通建议前端弹窗对接** | 后端端点齐全，前端实际弹窗对接状态历史遗留待核实 | 不影响其他功能 |
-| 🔲 规划 | **岗位画像聚类 `cluster.py`** | 仅 `docs/plans/llm-analysis-upgrade.md` 方案，零代码 | 属规划资产 |
-| 🔲 规划 | **简历-岗位画像匹配 `profile_match`** | 选项 A：简历↔单方向聚合画像角色契合（1 次 LLM，非逐 JD） | PRD+TRD 已出：`docs/plans/PRD-简历岗位画像匹配.md` · `TRD-简历岗位画像匹配.md` |
+| 🔲 规划 | **岗位画像聚类 `cluster.py`** | 仅 `docs/50-solution/llm-analysis-upgrade.v1.0.md` 方案，零代码 | 属规划资产 |
+| 🔲 规划 | **简历-岗位画像匹配 `profile_match`** | 选项 A：简历↔单方向聚合画像角色契合（1 次 LLM，非逐 JD） | PRD+TRD 已出：`docs/40-requirement/resume-profile-match-prd.v1.0.md` · `TRD-简历岗位画像匹配.md` |
 | ✅ 已修复 | **采集两个 500 bug（2026-09-15）** | `area_business` 参数缺失 + `limit` 被吞导致滚屏抓满 300 条；已修复，`collect` 默认改 20 | commit `f3ab2e2` |
 
 ---
@@ -173,4 +187,4 @@ Web 设置页：浏览器启停、AI 模型配置（DeepSeek/OpenRouter/MiMo/自
 元命令    : version · schema
 ```
 
-完整 22 命令参数见 [能力矩阵](../architecture/能力矩阵.md)；Agent 调用约定见 [SKILL.md](../../SKILL.md) 与 [cli-agent.md](cli-agent.md)。
+完整 22 命令参数见 [能力矩阵](../30-spec/capability-matrix.v1.0.md)；Agent 调用约定见 [SKILL.md](../../SKILL.md) 与 [cli-agent.md](cli-agent.v1.0.md)。

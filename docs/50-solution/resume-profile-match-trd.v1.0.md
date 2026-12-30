@@ -1,5 +1,18 @@
+---
+target_doc: 50-solution/resume-profile-match-trd.v1.0.md
+category: solution
+version: 1.0
+status: ⏳ 待拍板
+supersedes:
+---
+
+> 状态：⏳ 待拍板
+> 创建时间：2026-12-30
+> 更新时间：2026-12-30
+> 关联规范：`DOC-GOVERNANCE.md` 指向的项目适配层；通用细则按 `doc-governance` skill 的 `SKILL.md` 路由表读取。
+
 > ⚠️ **本文件为「未落地方案」**，仅供 review 与规划参考，**不反映当前已交付能力**。
-> 关联文档：[PRD-简历岗位画像匹配.md](PRD-简历岗位画像匹配.md)（产品需求与验收清单）
+> 关联文档：[PRD-简历岗位画像匹配.md](../40-requirement/resume-profile-match-prd.v1.0.md)（产品需求与验收清单）
 > 本文档含精确代码改动点，落地时按 §6 逐文件对照，改动后按 §8 验收。
 
 # TRD — 简历 vs 岗位画像匹配（选项 A）
@@ -161,7 +174,7 @@ lakejob batch profile-match \
 | `core/report.py` | 新增 `build_profile_match_report(profile, match, tech_only, ...)`（参考 `build_market_report` 结构，`report.py:268`） | 否（纯新增） |
 | `cli/cli.py` | `batch_group`（`cli.py:378`）下新增 `@batch_group.command("profile-match")` + `batch_profile_match_cmd(...)`；复用 `_report_title_and_method`（`cli.py:382`） | 否（纯新增） |
 | `core/capabilities.py` | `capabilities` 列表追加 `Command("batch profile-match", "生成简历-岗位画像匹配报告...", "lakejob batch profile-match [--search-kw <方向>] [--keyword-only] ...")`；schema 同步 | 否（纯新增） |
-| `docs/usage/capabilities.md` | 能力表补"简历-岗位画像匹配"，标注完善度（⚠️ 规划中，选项 A） | 否（文档） |
+| `docs/10-user-manual/capabilities-guide.v1.0.md` | 能力表补"简历-岗位画像匹配"，标注完善度（⚠️ 规划中，选项 A） | 否（文档） |
 
 **明确不改**：`analyze_match` / `analyze_market` / `build_report` / `build_market_report` 现有行为；DB schema；Web 层（`web/`）。
 
@@ -179,7 +192,7 @@ lakejob batch profile-match \
 
 ---
 
-## 8. 验收 / 测试计划（对齐 PRD §5）
+## 8. 预期效果与验收标准 / 测试计划（对齐 PRD §5）
 
 | 验证项 | 方法 |
 |---|---|
@@ -205,7 +218,7 @@ lakejob batch profile-match \
 
 ## 10. 与其他规划的关系
 
-- **不替代** `docs/plans/llm-analysis-upgrade.md`：那是 JD 侧聚类 + 多维匹配 + 求职策略层的大范畴。
+- **不替代** `docs/50-solution/llm-analysis-upgrade.v1.0.md`：那是 JD 侧聚类 + 多维匹配 + 求职策略层的大范畴。
 - 本功能是该规划"第二阶段 匹配度核算"的**轻量前置版**：先交付"简历 ↔ 方向画像"角色契合，验证价值后，再决定是否做选项 B（逐 JD 下钻）或并入大规划。
 - 待评审确认选项 A 后，再落地代码；落地后回填 §8 验收结果到本表。
 

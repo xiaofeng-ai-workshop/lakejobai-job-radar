@@ -1,7 +1,21 @@
+---
+target_doc: 10-user-manual/web-console.v1.0.md
+category: guide
+version: 1.0
+status: ✅ 已生效
+supersedes:
+---
+
 # 📖 使用指南（新手向）
 
+> 状态：✅ 已生效
+> 创建时间：2026-09-11
+> 更新时间：2026-12-30
+> 关联规范：`DOC-GOVERNANCE.md` 指向的项目适配层；通用细则按 `doc-governance` skill 的 `SKILL.md` 路由表读取。
+
+
 > 目标读者：第一次接触本项目的用户。跟着走一遍就能跑通：**指定城市 + 岗位关键词 → 采集 JD → 出匹配报告 / 投递**。
-> 已经了解项目的同学请直接看 [README](../README.md)。
+> 已经了解项目的同学请直接看 [README](../_board.md)。
 
 ---
 
@@ -336,7 +350,7 @@ lakejob analyze <job_url>               # AI分析单岗位(需配AI Key, 否则
 lakejob doctor                          # 环境诊断
 ```
 
-除 `analyze` 需要 AI Key 外，其余命令不依赖 AI Key。完整 22 条命令见 [README 的 CLI 章节](../README.md#-cli-命令)；Agent 集成见 [SKILL.md](../SKILL.md)。
+除 `analyze` 需要 AI Key 外，其余命令不依赖 AI Key。完整 22 条命令见 [README 的 CLI 章节](../_board.md#-cli-命令)；Agent 集成见 [SKILL.md](../../SKILL.md)。
 
 ---
 
@@ -370,7 +384,7 @@ lakejob doctor                          # 环境诊断
 批量自动投递 + AI 聊天属于平台协议边缘行为，有风控风险。控制每日投递量（建议 ≤15）、别 7×24 挂机，出「账号异常」提示立即停手休息。
 
 **Q6：我的数据安全吗？**
-全部数据（Cookie、JD、聊天记录）只存本地 `.boss_profile/`，代码无任何第三方回传；唯一对外发送是你主动配置的 AI 服务商（简历摘要/聊天上下文）。详见 [README 隐私章节](../README.md#-隐私与数据)。
+全部数据（Cookie、JD、聊天记录）只存本地 `.boss_profile/`，代码无任何第三方回传；唯一对外发送是你主动配置的 AI 服务商（简历摘要/聊天上下文）。详见 [README 隐私章节](../_board.md#-隐私与数据)。
 
 **Q6.5：`llm_client.py` 在 `interview/` 子目录下，是放错了吗？**
 不是。`llm_client.py` 同时被 `web.main`（BOSS 直聘主项目）和 `interview/`（刷题子模块）使用，故意放在子目录里做共享模块；`web.main` 启动时通过 `sys.path.insert(0, "interview")` 引入。单文件复用 web 侧时要注意带上这个路径。
