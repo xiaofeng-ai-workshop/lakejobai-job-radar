@@ -121,3 +121,31 @@ def test_reset_pw_executor_discards_stale_loop(web_app):
             assert await deps._run_pw(lambda: asyncio._get_running_loop()) is None
 
     asyncio.run(_case())
+
+
+# ── /api/doctor 浏览器二进制与登录态真校验护栏 ──
+# 旧实现把 boss_login 直接等同 browser_ok（浏览器起来即报已登录），
+# 且不检查 Playwright 浏览器二进制是否安装，导致启动失败前诊断不出根因。
+def test_doctor_checks_binary_and_real_login(web_app):
+    from types import SimpleNamespace
+
+    from fastapi.testclient import TestClient
+
+    from web import deps
+
+    client = TestClient(web_app)
+    original = deps.automation
+    try:
+        deps.automation = SimpleNamespace(page=object(), check_logged_in=lambda: False)
+        checks = client.get("/api/doctor").json()["checks"]
+        assert checks["browser"]["ok"] is True
+        assert checks["boss_login"]["ok"] is False
+        assert "过期" in checks["boss_login"]["detail"]
+        assert "expected_revision" in checks["browser_binary"]
+        assert "profile" in checks
+
+        deps.automation.check_logged_in = lambda: True
+        checks = client.get("/api/doctor").json()["checks"]
+        assert checks["boss_login"] == {"ok": True, "detail": "已登录"}
+    finally:
+        deps.automation = original

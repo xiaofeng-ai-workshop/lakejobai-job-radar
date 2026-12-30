@@ -14,21 +14,30 @@ echo ============================================
 echo.
 
 echo [1/4] 项目目录: %PROJECT_DIR%
-python --version >nul 2>&1
+set "PY_CMD=python"
+if exist "%PROJECT_DIR%\.venv\Scripts\python.exe" set "PY_CMD=%PROJECT_DIR%\.venv\Scripts\python.exe"
+"%PY_CMD%" --version >nul 2>&1
 if errorlevel 1 (
-  echo [ERROR] 未找到 python，请将 python 加入环境变量 PATH
+  echo [ERROR] 未找到 Python 解释器: %PY_CMD%
   pause
   exit /b 1
 )
-echo       OK
+echo       解释器: %PY_CMD%
 echo.
 
-echo [2/4] 检查依赖...
-python -c "import fastapi, uvicorn, yaml, bs4, lxml, websockets, playwright" 2>nul
+echo [2/4] 检查依赖与浏览器内核...
+"%PY_CMD%" -c "import fastapi, uvicorn, yaml, bs4, lxml, websockets, playwright" 2>nul
 if errorlevel 1 (
   echo [WARN] 依赖缺失，正在安装...
-  python -m pip install -e "%PROJECT_DIR%"
+  "%PY_CMD%" -m pip install -e "%PROJECT_DIR%"
   if errorlevel 1 (echo [ERROR] 安装失败 & pause & exit /b 1)
+)
+"%PY_CMD%" -c "import sys; from core.browser_check import check_firefox_binary; d=check_firefox_binary(); print('  Firefox:', d['detail']); sys.exit(0 if d['ok'] else 1)"
+if errorlevel 1 (
+  echo [ERROR] Playwright Firefox 二进制缺失，请执行:
+  echo   "%PY_CMD%" -m playwright install firefox
+  pause
+  exit /b 1
 )
 echo       OK
 echo.
@@ -53,6 +62,6 @@ echo.
 
 start "" http://127.0.0.1:%BOSS_PORT%/
 
-python -m web.main --port %BOSS_PORT%
+"%PY_CMD%" -m web.main --port %BOSS_PORT%
 
 pause

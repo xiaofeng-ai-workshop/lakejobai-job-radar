@@ -38,7 +38,7 @@ python -m playwright install firefox
 |---|---|---|
 | 推荐 | `lakejob server --start --port 8010` | 安装 CLI 入口后用；后台启动，日志写 `%TEMP%/web_main.log` |
 | 等价 | `python -m web.main --port 8010` | 前台运行、Ctrl+C 停；可见日志 |
-| Windows 双击 | `start.bat` | 自动检查依赖 + 打开浏览器 |
+| Windows 双击 | `start.bat` | 优先用 `.venv`，检查依赖与 Firefox 二进制 + 打开浏览器 |
 
 **停止站点**：
 
@@ -290,7 +290,7 @@ lakejob restart --port 8010            # 重启（杀 + 起）
 
 | 文件 | 作用 | 等价命令 |
 |---|---|---|
-| `start.bat` | 启动 + 检查依赖 + 自动开浏览器 | `lakejob server --start --port 8010`（但在前台跑、可见日志） |
+| `start.bat` | 优先 `.venv`，启动 + 检查依赖与 Firefox 二进制 + 自动开浏览器 | `lakejob server --start --port 8010`（但在前台跑、可见日志） |
 | `stop.bat` | 停止（CLI + PowerShell 兜底） | `lakejob server --stop` |
 
 **第 1 步：启动控制台**
@@ -347,7 +347,7 @@ lakejob search "AI Agent" --city 广州    # 搜索岗位
 lakejob scan-apply                      # 扫描当前页面岗位并投递
 lakejob apply-batch                     # 投递所有待投递
 lakejob analyze <job_url>               # AI分析单岗位(需配AI Key, 否则报错)
-lakejob doctor                          # 环境诊断
+lakejob doctor                          # 环境诊断（解释器/venv、Firefox 二进制、登录态真校验）
 ```
 
 除 `analyze` 需要 AI Key 外，其余命令不依赖 AI Key。完整 22 条命令见 [README 的 CLI 章节](../_board.md#-cli-命令)；Agent 集成见 [SKILL.md](../../SKILL.md)。

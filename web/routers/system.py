@@ -177,8 +177,8 @@ def get_stats():
 
 
 @router.get("/api/doctor")
-def doctor():
-    """诊断环境：Python版本、浏览器状态、登录态、AI配置等。"""
+async def doctor():
+    """诊断环境：解释器、浏览器二进制、运行状态、登录态、AI配置等。"""
     import sys as _sys
 
     try:
@@ -190,11 +190,34 @@ def doctor():
     except Exception:
         ai_key_ok = False
 
+    from core.browser_check import check_firefox_binary
+
+    binary = check_firefox_binary()
     browser_ok = deps.automation is not None and deps.automation.page is not None
+    if browser_ok:
+        # 只读当前页 URL 与登录提示，不导航、不触发采集；须在 Playwright 专属线程执行
+        try:
+            login_ok = bool(await _run_pw(deps.automation.check_logged_in))
+            login_detail = "已登录" if login_ok else "登录已过期，请重新扫码"
+        except Exception as exc:
+            login_ok, login_detail = False, f"校验失败: {exc}"
+    else:
+        login_ok, login_detail = False, "浏览器未启动，无法校验登录态"
+
+    profile_dir = Path(__file__).resolve().parents[2] / ".boss_profile"
+    profile_ok = (profile_dir / "firefox_user_data").is_dir()
+    profile_detail = "已存在" if profile_ok else "未初始化（首次启动浏览器时创建）"
+
+    in_venv = _sys.prefix != _sys.base_prefix
     checks = {
-        "python": {"ok": True, "detail": _sys.version.split()[0]},
+        "python": {
+            "ok": True,
+            "detail": f"{_sys.version.split()[0]} ({'venv' if in_venv else '系统解释器'}: {Path(_sys.executable).name})",
+        },
+        "browser_binary": binary,
         "browser": {"ok": browser_ok, "detail": "运行中" if browser_ok else "未启动"},
-        "boss_login": {"ok": browser_ok, "detail": "已登录" if browser_ok else "未登录"},
+        "boss_login": {"ok": login_ok, "detail": login_detail},
+        "profile": {"ok": profile_ok, "detail": profile_detail},
         "ai_key": {"ok": ai_key_ok, "detail": "已配置" if ai_key_ok else "未配置"},
         "today_applications": get_today_application_count(),
         "pending_jobs": get_today_pending_count(),

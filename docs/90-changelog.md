@@ -20,6 +20,23 @@ supersedes:
 
 ---
 
+## 2026-12-30 — 启动脚本优先 venv 与诊断补齐浏览器二进制及登录态真校验
+
+### 改动
+
+- `start.bat`：优先使用项目 `.venv\Scripts\python.exe`（存在即用），统一通过所选解释器执行依赖检查、安装与服务启动；新增 Playwright Firefox 二进制检测，缺失时给出 `python -m playwright install firefox` 提示并退出，不自动下载
+- 新增 `core/browser_check.py`：由当前解释器所装 Playwright 的 `browsers.json` 派生期望 Firefox revision 并检查本地二进制，供 `start.bat` 与 `/api/doctor` 共用，避免解释器版本分裂误判
+- `/api/doctor`：改异步端点，新增 `browser_binary`（期望 revision 与安装提示）、`profile`（`.boss_profile/firefox_user_data` 存在性）、`python` 解释器来源（venv / 系统解释器）；`boss_login` 改为在 Playwright 专属线程调用 `check_logged_in()` 真校验（只读当前页，不导航、不采集），未启动浏览器时明确报「无法校验登录态」而非「未登录」
+
+### 验证
+
+- `pytest -q`：42 passed, 6 skipped；`LAKEJOB_WEB_TESTS=1 pytest -s tests/test_web_api.py`：6 passed
+- `ruff check web core/browser_check.py tests/test_browser_check.py tests/test_web_api.py`：All checks passed!
+- `/api/doctor` 实测返回 `browser_binary.ok=true (firefox-1589)`、`python.detail=3.14.10 (venv: python.exe)`、`boss_login.detail=浏览器未启动，无法校验登录态`
+- `start.bat` 保持 UTF-8 无 BOM + CRLF；浏览器检测命令在 `.venv` 下退出码 0
+
+---
+
 ## 2026-12-30 — 修复浏览器二次启动报 Playwright Sync API inside asyncio loop
 
 ### 根因
