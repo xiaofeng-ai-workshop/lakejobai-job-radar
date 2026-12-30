@@ -9,21 +9,21 @@
 """
 
 import asyncio
-import json
+import builtins
 import random
 import sys
 from concurrent.futures import ThreadPoolExecutor
+
+# ── 给 print 加时间戳（保留 boss_app.py 原有行为） ──
+from datetime import datetime
 from pathlib import Path
 from typing import List, Optional
 
 from fastapi import WebSocket
 
 from boss_automation import BossAutomation
-from boss_state import get_db, get_setting
+from boss_state import get_setting
 
-# ── 给 print 加时间戳（保留 boss_app.py 原有行为） ──
-from datetime import datetime
-import builtins
 _original_print = builtins.print
 def _ts_print(*args, **kwargs):
     ts = datetime.now().strftime('%H:%M:%S')
@@ -208,8 +208,6 @@ CITY_MAP = {
     "景德镇": "101240800", "萍乡": "101240900", "九江": "101240200", "新余": "101241000",
     "鹰潭": "101241100", "赣州": "101240700", "吉安": "101240600", "宜春": "101240500",
     "抚州": "101240400", "上饶": "101240300",
-    # 补充
-    "无锡": "101190200", "温州": "101210700", "绵阳": "101270400",
 }
 
 

@@ -6,31 +6,36 @@
 import json
 import sys
 from pathlib import Path
+from typing import List, Optional
 from urllib.parse import urljoin
 
-from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import HTMLResponse
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
-from typing import Optional, List
-from web import deps
-from boss_state import (add_application, get_application_by_url, list_applications,
-    update_application_from_job, add_to_shortlist, remove_from_shortlist,
-    list_shortlists, is_in_shortlist, get_setting, get_wechat_exchanges,
-    update_application_status, get_application, get_today_application_count,
-    clear_all_applications)
-from core.scrape import browser_session, BrowserBusy, BrowserDailyLimit
-from core.text_filter import DEFAULT_TITLE_BLACKLIST, is_garbled_text
-from boss_replier import generate_greeting
 
-
-from web.deps import (
-    _run_pw, broadcast_ws, _playwright_executor,
-    CITY_MAP, DISTRICTS,
-    get_automation, set_automation,
-    is_monitor_paused, set_monitor_paused,
-    set_monitor_task, get_ws_clients,
+from boss_state import (
+    add_application,
+    add_to_shortlist,
+    clear_all_applications,
+    get_application,
+    get_application_by_url,
+    get_setting,
+    get_today_application_count,
+    get_wechat_exchanges,
+    is_in_shortlist,
+    list_applications,
+    list_shortlists,
+    remove_from_shortlist,
+    update_application_from_job,
+    update_application_status,
 )
-
+from core.scrape import BrowserBusy, BrowserDailyLimit, browser_session
+from core.text_filter import DEFAULT_TITLE_BLACKLIST, is_garbled_text
+from web import deps
+from web.deps import (
+    CITY_MAP,
+    _run_pw,
+    broadcast_ws,
+)
 
 router = APIRouter(tags=["jobs"])
 
@@ -396,7 +401,7 @@ async def scan_current_page():
     # 抽不到(比如手动打开某个公司页)就空着, 后面报告层走反推兜底
     page_kw = ""
     try:
-        from urllib.parse import urlparse, parse_qs
+        from urllib.parse import parse_qs, urlparse
         qs = parse_qs(urlparse(deps.automation.page.url or "").query)
         page_kw = (qs.get("query") or [""])[0].strip()
     except Exception:
@@ -552,6 +557,7 @@ async def fetch_job_details(req: FetchDetailsRequest):
 async def chat_suggestion(req: ChatSuggestionRequest):
     """根据岗位JD + HR信息生成沟通建议（24h DB 缓存）。"""
     import datetime
+
     from boss_state import get_db
 
     desc = req.description or ""

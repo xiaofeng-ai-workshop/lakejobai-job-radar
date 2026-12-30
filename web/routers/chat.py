@@ -4,28 +4,28 @@
 """
 
 import asyncio
+from typing import List
 
-from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import HTMLResponse
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
-from typing import Optional, List
-from web import deps
-from boss_state import (list_active_conversations, get_conversation, get_messages,
-    replace_conversation_messages, add_message, get_or_create_conversation,
-    update_conversation_status, set_auto_reply, get_setting,
-    update_conversation_last_message, clear_all_conversations)
-from boss_replier import generate_greeting
-from core.scrape import browser_session, BrowserBusy, BrowserDailyLimit
 
-
-from web.deps import (
-    _run_pw, broadcast_ws, _playwright_executor,
-    CITY_MAP, DISTRICTS,
-    get_automation, set_automation,
-    is_monitor_paused, set_monitor_paused,
-    set_monitor_task, get_ws_clients,
+from boss_state import (
+    add_message,
+    clear_all_conversations,
+    get_conversation,
+    get_messages,
+    list_active_conversations,
+    replace_conversation_messages,
+    set_auto_reply,
+    update_conversation_last_message,
+    update_conversation_status,
 )
-
+from core.scrape import BrowserBusy, BrowserDailyLimit, browser_session
+from web import deps
+from web.deps import (
+    _run_pw,
+    broadcast_ws,
+)
 
 router = APIRouter(tags=["chat"])
 

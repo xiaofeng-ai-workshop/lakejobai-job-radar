@@ -7,33 +7,36 @@ import asyncio
 import json
 import re
 from pathlib import Path
+from typing import Optional
 from urllib.parse import quote_plus
 
-from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import HTMLResponse
+from fastapi import APIRouter, HTTPException, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel
-from typing import Optional, List
-from web import deps
-from boss_state import (get_setting, set_setting, list_active_conversations,
-    count_filtered_applications, get_total_application_count,
-    count_applied_applications, get_daily_limit, count_hours_replied_in_range,
-    get_today_application_count, get_today_pending_count, get_daily_stats,
-    list_applications, count_interest_level)
+
 from boss_automation import BossAutomation
 from boss_firefox import pause
-from boss_replier import generate_greeting
-from core.scrape import browser_session, BrowserBusy, BrowserDailyLimit
-from fastapi import WebSocket, WebSocketDisconnect
-
-
-from web.deps import (
-    _run_pw, broadcast_ws, _playwright_executor,
-    CITY_MAP, DISTRICTS,
-    get_automation, set_automation,
-    is_monitor_paused, set_monitor_paused,
-    set_monitor_task, get_ws_clients, chat_monitor_loop,
+from boss_state import (
+    count_applied_applications,
+    count_filtered_applications,
+    count_hours_replied_in_range,
+    count_interest_level,
+    get_daily_limit,
+    get_daily_stats,
+    get_setting,
+    get_today_application_count,
+    get_today_pending_count,
+    get_total_application_count,
+    list_active_conversations,
+    list_applications,
 )
-
+from core.scrape import BrowserBusy, BrowserDailyLimit, browser_session
+from web import deps
+from web.deps import (
+    DISTRICTS,
+    _run_pw,
+    broadcast_ws,
+    chat_monitor_loop,
+)
 
 router = APIRouter(tags=["system"])
 
@@ -176,7 +179,6 @@ def get_stats():
 @router.get("/api/doctor")
 def doctor():
     """诊断环境：Python版本、浏览器状态、登录态、AI配置等。"""
-    import os
     import sys as _sys
 
     try:

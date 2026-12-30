@@ -3,22 +3,15 @@
 全部端点：2 条。
 """
 
-from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import HTMLResponse
+from typing import Optional
+
+from fastapi import APIRouter
 from pydantic import BaseModel
-from typing import Optional, List
-from web import deps
+
 from boss_state import get_all_settings, set_setting
-
-
 from web.deps import (
-    _run_pw, broadcast_ws, _playwright_executor,
-    CITY_MAP, DISTRICTS,
-    get_automation, set_automation,
-    is_monitor_paused, set_monitor_paused,
-    set_monitor_task, get_ws_clients,
+    broadcast_ws,
 )
-
 
 router = APIRouter(tags=["settings"])
 

@@ -3,26 +3,19 @@
 全部端点：3 条。
 """
 
-from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import HTMLResponse
+from typing import List, Optional
+
+from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
-from typing import Optional, List
-from web import deps
-from boss_state import (add_application, get_application_by_url, get_application,
-    update_application_from_job, get_today_application_count, list_applications,
-    get_setting)
+
 from boss_replier import generate_greeting
-from core.scrape import browser_session, BrowserBusy, BrowserDailyLimit
-
-
+from boss_state import get_application_by_url, get_setting, get_today_application_count
+from core.scrape import BrowserBusy, BrowserDailyLimit, browser_session
+from web import deps
 from web.deps import (
-    _run_pw, broadcast_ws, _playwright_executor,
-    CITY_MAP, DISTRICTS,
-    get_automation, set_automation,
-    is_monitor_paused, set_monitor_paused,
-    set_monitor_task, get_ws_clients,
+    _run_pw,
+    broadcast_ws,
 )
-
 
 router = APIRouter(tags=["apply"])
 

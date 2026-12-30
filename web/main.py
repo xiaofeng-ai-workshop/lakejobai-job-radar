@@ -18,7 +18,8 @@ from boss_state import get_db
 from core.config import get_version
 from web import deps
 from web.deps import chat_monitor_loop, set_monitor_task
-from web.routers import jobs, apply, analyze, chat, settings as settings_router, system, capabilities
+from web.routers import analyze, apply, capabilities, chat, jobs, system
+from web.routers import settings as settings_router
 
 
 def create_app() -> FastAPI:
@@ -95,6 +96,7 @@ def create_app() -> FastAPI:
 
 # ── 模块级 app（uvicorn / TestClient 入口） ──
 import asyncio  # noqa: E402
+
 app = create_app()
 
 
@@ -110,7 +112,7 @@ def main():
     if args.auto_start:
         try:
             from boss_automation import BossAutomation
-            from web.deps import set_automation, _playwright_executor
+            from web.deps import _playwright_executor, set_automation
 
             def _do_start():
                 a = BossAutomation(headless=False)

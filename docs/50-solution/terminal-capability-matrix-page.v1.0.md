@@ -100,7 +100,7 @@ product_version: 0.0.1
 1. 打开 Web 控制台可见「能力对比」标签，页面数据来自 `GET /api/capabilities`，无前端手抄能力清单。
 2. 矩阵覆盖注册表全部能力域与能力项，四列终端口径与 `core/capabilities.py`、`lakejob schema` 一致；Agent 列明确标注由 CLI 派生并附专属契约说明。
 3. 筛选「仅看终端差异」「仅看需浏览器」与点击展开命令明细均可用；已知落差逐条展示证据与影响。
-4. `LAKEJOB_WEB_TESTS=1 python -m pytest -s tests/test_web_api.py` 与 `python -m ruff check --select F821 web/` 通过；文档门禁 `python scripts/check-docs.py --root . --docs docs` 的 FAIL 为 0。
+4. `LAKEJOB_WEB_TESTS=1 python -m pytest -s tests/test_web_api.py` 与 `python -m ruff check web/` 通过；文档门禁 `python scripts/check-docs.py --root . --docs docs` 的 FAIL 为 0。
 
 ## 任务拆解（只引用任务层，不内嵌任务表）
 

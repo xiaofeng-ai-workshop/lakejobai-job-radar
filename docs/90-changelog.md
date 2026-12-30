@@ -37,7 +37,8 @@ supersedes:
 ### 依赖清单与静态检查口径
 
 - `requirements.txt` 补齐代码直接引用的运行时依赖 `httpx>=0.24`、`numpy>=1.24`（此前只在 `pyproject.toml` 声明 `httpx`，`numpy` 两处均缺）
-- 静态检查护栏统一为项目 `pyproject.toml` 已声明的 `ruff`：`ruff check --select F821 web/` 检查未定义名，与既有 `pyflakes` 未定义名护栏等价；`pytest` 沿用 `[dev]` 声明
+- 静态检查护栏统一为项目 `pyproject.toml` 已声明的 `ruff`；`pytest` 沿用 `[dev]` 声明
+- 清理 `web/` 下 106 条既有告警：未用导入（含 P5 拆分残留的共享状态快照式导入）、导入排序与文件末尾换行；`web/deps.py` 的 `CITY_MAP` 删除 3 个取值完全一致的重复键，字典求值结果不变。现 `ruff check web/` 全量零告警
 
 ### 边界
 
