@@ -41,56 +41,165 @@ __all__ = [
 SKILL_MAP_V2 = {
     "项目管理": {
         "项目管理", "PMP", "PgMP", "PRINCE2", "敏捷", "Scrum", "看板", "Kanban",
-        "需求分析", "需求管理", "需求调研", "跨部门协作", "跨部门沟通", "跨团队协作",
-        "风险管控", "风险管理", "交付管理", "项目交付", "项目落地", "项目推进",
+        "需求分析", "需求管理", "需求调研", "需求评审", "跨部门协作", "跨部门沟通", "跨团队协作", "跨团队沟通",
+        "风险管控", "风险管理", "风险识别", "交付管理", "项目交付", "项目落地", "项目推进", "项目计划",
         "干系人", "OKR", "KPI", "甘特图", "里程碑", "立项", "结项", "排期",
-        "资源协调", "进度管理", "变更管理", "项目集", "项目群", "WBS", "复盘",
+        "资源协调", "资源管理", "进度管理", "进度跟踪", "变更管理", "项目集", "项目群", "WBS", "复盘", "项目复盘",
+        "成本控制", "预算管理", "成本管理", "供应商管理", "交付验收", "项目验收", "SAFe", "IPD",
+        "流程管理", "质量管理", "范围管理", "沟通管理", "项目立项",
     },
     "产品管理": {
         "产品规划", "产品设计", "产品迭代", "产品生命周期", "用户研究", "用户体验",
-        "用户调研", "原型设计", "PRD", "MRD", "竞品分析", "竞品调研", "用户增长",
-        "用户画像", "MVP", "埋点", "A/B测试", "产品思维", "商业化", "变现",
+        "用户调研", "原型设计", "PRD", "BRD", "MRD", "竞品分析", "竞品调研", "用户增长",
+        "用户画像", "MVP", "埋点", "A/B测试", "产品思维", "商业化", "变现", "数据驱动",
+        "产品路线图", "版本规划", "交互设计", "信息架构", "产品运营", "内容运营", "用户运营",
+        "活动运营", "增长策略", "商业分析", "市场调研",
+        "B端产品", "C端产品", "数据产品", "AI产品", "中后台产品",
     },
     "协作/办公工具": {
         "Jira", "Confluence", "飞书", "钉钉", "企业微信", "Teambition", "TAPD",
         "禅道", "Notion", "Axure", "Figma", "Visio", "Xmind", "Excel", "PPT",
         "Office", "墨刀", "ProcessOn", "n8n", "Zapier",
+        "Git", "SVN", "Postman", "Apifox", "Markdown", "WPS", "腾讯文档", "语雀",
+        "Slack", "Trello", "Asana", "腾讯会议", "Zoom",
     },
     "AI/大模型": {
-        "大模型", "LLM", "Agent", "智能体", "RAG", "微调", "SFT", "Prompt",
-        "提示词", "Function Calling", "Tool Calling", "Embedding", "AIGC",
+        "大模型", "Agent", "RAG", "微调", "SFT", "Prompt",
+        "Function Calling", "Tool Calling", "Embedding", "AIGC",
         "知识库", "智能客服", "数字人", "Copilot", "多模态", "LangChain",
         "LangGraph", "Dify", "Coze", "MCP", "机器学习", "深度学习", "NLP",
         "计算机视觉", "语音识别", "OCR", "ChatGPT", "DeepSeek",
+        "AI应用", "大模型应用", "AI编程", "多智能体", "Multi-Agent", "知识图谱", "向量数据库",
+        "Milvus", "PGVector", "Chroma", "FAISS", "模型部署", "推理优化", "模型压缩",
+        "LoRA", "RLHF", "预训练", "数据标注", "语料标注", "语音合成", "TTS", "ASR",
+        "图像识别", "人脸识别", "推荐系统", "搜索排序",
+        "Cursor", "Claude Code", "GitHub Copilot", "LlamaIndex", "AutoGen",
+        "通义千问", "文心一言", "豆包", "Kimi", "智谱", "GLM", "Qwen", "Llama", "GPT", "Claude",
     },
     "技术-开发": {
-        "Python", "Java", "Go", "Golang", "C++", "C#", "C语言", "PHP",
-        "TypeScript", "JavaScript", "Node.js", "React", "Vue", "FastAPI",
-        "Flask", "Django", "Spring", "微服务", "API", "爬虫", "自动化脚本", "SQL",
+        "Python", "Java", "Go", "Rust", "Kotlin", "Swift", "Scala", "Ruby", "Lua", "PHP",
+        "C++", "C#", "C语言", "TypeScript", "JavaScript", "Shell", "Bash", "PowerShell",
+        "Node.js", "React", "Vue", "Next.js", "Nuxt", "jQuery", "HTML", "CSS", "Webpack", "Vite",
+        "FastAPI", "Flask", "Django", "Spring", "Spring Boot", "Spring Cloud", "MyBatis", "Express",
+        "小程序", "微信小程序", "Flutter", "React Native", "Electron", "Uni-app",
+        "微服务", "API", "RESTful", "GraphQL", "gRPC", "WebSocket", "爬虫", "自动化脚本", "SQL",
+        "多线程", "并发编程", "设计模式", "重构", "单元测试", "TDD", "代码审查", "全栈", "低代码",
     },
     "技术-数据": {
-        "MySQL", "PostgreSQL", "Redis", "MongoDB", "Elasticsearch", "Kafka",
+        "MySQL", "PostgreSQL", "Oracle", "SQL Server", "SQLite", "Redis", "MongoDB",
+        "Elasticsearch", "HBase", "ClickHouse", "Doris",
         "数据分析", "数据治理", "数据可视化", "BI", "数仓", "数据仓库", "大数据",
-        "Hadoop", "Spark", "Flink", "Hive",
+        "Hadoop", "Spark", "Flink", "Hive", "Kafka", "RabbitMQ", "RocketMQ",
+        "ETL", "数据采集", "数据清洗", "数据建模", "数据中台", "数据指标", "指标体系",
+        "数据看板", "数据挖掘", "数据同步", "实时计算", "离线计算", "CDC", "报表开发",
+        "Pandas", "NumPy", "Power BI", "Tableau", "FineBI",
     },
     "技术-部署/架构": {
-        "Docker", "Kubernetes", "K8s", "Linux", "CI/CD", "Nginx", "GPU", "CUDA",
+        "Docker", "Kubernetes", "Linux", "CI/CD", "Nginx", "GPU", "CUDA",
         "架构设计", "系统设计", "高并发", "分布式",
+        "Helm", "Jenkins", "GitLab CI", "GitHub Actions", "阿里云", "腾讯云", "华为云", "AWS", "Azure",
+        "云原生", "高可用", "负载均衡", "Prometheus", "Grafana", "ELK", "DevOps", "SRE",
+        "Terraform", "Ansible", "容器化", "虚拟化", "KVM", "TCP/IP", "HTTP", "运维", "监控告警",
     },
     "商务/行业": {
         "售前", "解决方案", "方案编写", "商务谈判", "客户沟通", "客户成功", "大客户",
-        "B端", "G端", "C端", "政务", "国企", "央企", "医疗", "金融", "教育",
+        "B端", "G端", "C端", "ToB", "ToG", "政务", "国企", "央企", "医疗", "金融", "教育",
         "制造", "工业", "能源", "汽车", "车载", "电商", "供应链", "SaaS",
+        "售前支持", "投标", "招投标", "标书", "KA", "银行", "保险", "证券",
+        "ERP", "CRM", "OA", "MES", "WMS", "SAP", "财务", "人力资源", "进销存",
+        "信创", "国产化", "智慧城市", "物联网", "IoT", "工业互联网", "数字化转型",
+        "新能源", "电力", "光伏", "储能", "智能驾驶", "智能硬件", "游戏", "广告", "营销", "跨境",
     },
     "软技能/领导力": {
         "团队管理", "人员管理", "目标管理", "沟通协调", "汇报", "演讲", "谈判",
         "领导力", "执行力", "出差", "驻场", "文档编写", "逻辑思维", "抗压",
+        "组织协调", "团队协作", "向上管理", "时间管理",
     },
 }
+
+# 别名 / 变体 → 词典规范名（键一律小写，值必须是 SKILL_MAP_V2 里已有的词条）。
+# 作用：同一概念多种写法只算一个词（K8s 与 Kubernetes、Golang 与 Go 合并计数），
+# 展示统一用规范写法（PMP 不会被写成 pmp）。
+SKILL_ALIASES = {
+    "k8s": "Kubernetes",
+    "golang": "Go",
+    "python3": "Python",
+    "vue.js": "Vue",
+    "vuejs": "Vue",
+    "react.js": "React",
+    "reactjs": "React",
+    "nodejs": "Node.js",
+    "springboot": "Spring Boot",
+    "springcloud": "Spring Cloud",
+    "spring boot": "Spring Boot",
+    "spring cloud": "Spring Cloud",
+    "postgres": "PostgreSQL",
+    "llm": "大模型",
+    "大语言模型": "大模型",
+    "智能体": "Agent",
+    "提示词": "Prompt",
+    "监督微调": "SFT",
+    "微服务架构": "微服务",
+    "敏捷开发": "敏捷",
+    "抗压能力": "抗压",
+    "文档撰写": "文档编写",
+    "tob": "ToB",
+    "to b": "ToB",
+    "tog": "ToG",
+    "to g": "ToG",
+}
+
+# 词典反查表：小写 → (规范写法, 类别)
+_DICT_BY_LOWER = {t.lower(): (t, cat) for cat, ts in SKILL_MAP_V2.items() for t in ts}
+
+# 平台标签里的噪声：福利待遇、办公方式、硬性条件——不是技能，统计词频前剔除。
+# 只影响统计，库里的 jd_keywords 原样保留。
+_TAG_NOISE_WORDS = (
+    "五险一金", "年终奖", "绩效奖金", "项目奖金", "年底双薪", "全勤奖", "带薪年假",
+    "双休", "包吃", "包住", "包住宿", "提供住宿", "房补", "餐补", "交通补助",
+    "通讯补贴", "高温补贴", "节日福利", "生日福利", "定期体检", "员工旅游",
+    "零食下午茶", "下午茶", "团建", "免费班车", "弹性工作", "股票期权",
+    "补充医疗保险", "住房公积金", "不加班", "加班补助", "无销售性质", "无销售",
+    "接受居家办公", "不接受居家办公", "居家办公", "远程办公", "在线办公",
+    "驾驶证", "驾照", "会开车", "有车", "学历不限", "经验不限", "不限学历",
+    "不限经验", "应届", "在校", "实习", "兼职", "全职", "男女不限", "年龄不限",
+    "提供午餐", "提供三餐", "周末双休", "相关专业",
+)
+_TAG_NOISE_PATTERNS = (
+    r"多?于\d+",           # 「直播不多于4小时」「不少于3年」
+    r"\d+岁以下", r"\d+岁以上",
+    r"\d+小时",
+)
+
+
+def is_skill_tag(tag: str) -> bool:
+    """平台技能标签能不能进词频：过滤福利/办公方式/硬性条件类噪声。"""
+    s = (tag or "").strip()
+    if len(s) < 2 or len(s) > 20:
+        return False
+    if any(w in s for w in _TAG_NOISE_WORDS):
+        return False
+    if any(re.search(p, s) for p in _TAG_NOISE_PATTERNS):
+        return False
+    return True
+
+
+def normalize_skill(term: str) -> str:
+    """把别名/大小写差异归到词典规范写法；词典外的原样返回。"""
+    s = (term or "").strip()
+    if not s:
+        return ""
+    low = s.lower()
+    if low in SKILL_ALIASES:
+        return SKILL_ALIASES[low]
+    hit = _DICT_BY_LOWER.get(low)
+    return hit[0] if hit else s
 
 
 # 词边界匹配缓存(修复旧版 substring 匹配把 "c" 从任意英文单词里抠出来的 bug)
 _TERM_RE = {}
+# 检索索引缓存：[(检索词, 规范名, 类别)]，词典词 + 别名（别名归到规范名的类别）
+_SKILL_SEARCH_INDEX = None
 
 
 def _term_hit(term: str, text: str) -> bool:
@@ -104,13 +213,36 @@ def _term_hit(term: str, text: str) -> bool:
     return term.lower() in text.lower()
 
 
+def _skill_search_index():
+    global _SKILL_SEARCH_INDEX
+    if _SKILL_SEARCH_INDEX is None:
+        idx = []
+        for cat, terms in SKILL_MAP_V2.items():
+            for t in terms:
+                idx.append((t, t, cat))
+        for alias, canon in SKILL_ALIASES.items():
+            hit = _DICT_BY_LOWER.get(canon.lower())
+            if hit:
+                idx.append((alias, hit[0], hit[1]))
+        _SKILL_SEARCH_INDEX = idx
+    return _SKILL_SEARCH_INDEX
+
+
 def parse_skills2(text: str) -> dict:
+    """按词典 + 别名匹配文本，返回 {类别: [规范写法...]}（同一概念只出现一次）。"""
     r = {}
-    for cat, skills in SKILL_MAP_V2.items():
-        hits = [s for s in skills if _term_hit(s, text)]
-        if hits:
-            r[cat] = hits
+    for term, canon, cat in _skill_search_index():
+        if _term_hit(term, text):
+            bucket = r.setdefault(cat, [])
+            if canon not in bucket:
+                bucket.append(canon)
     return r
+
+
+def _keyword_category(term: str) -> str:
+    """技能标签归到 SKILL_MAP_V2 的类别（先归一再查）；词典外的平台标签记「招聘标签」。"""
+    hit = _DICT_BY_LOWER.get(normalize_skill(term).lower())
+    return hit[1] if hit else "招聘标签"
 
 
 def _job_keywords(job: dict) -> list:
@@ -649,15 +781,18 @@ def analyze_market(limit, kws=None, tech_only=True, since_minutes=None, search_k
         found = set()
         for cat, ss in parse_skills2(text).items():
             for s in ss:
-                found.add(s.lower())
-                cats.setdefault(s.lower(), cat)
-        # 平台技能标签并入词频：正文没写但标签写了的技能也能被统计到
+                found.add(s)
+                cats.setdefault(s, cat)
+        # 平台技能标签并入词频：正文没写但标签写了的技能（或词典外标签）也能被统计到；
+        # 先剔掉福利/条件类噪声标签，再把别名归一到词典写法（与正文命中合并）
         for kw in _job_keywords(job):
-            k = str(kw).strip().lower()
-            if not k or k in found:
+            if not is_skill_tag(kw):
                 continue
-            found.add(k)
-            cats.setdefault(k, "招聘标签")
+            canon = normalize_skill(kw)
+            if not canon or canon in found:
+                continue
+            found.add(canon)
+            cats.setdefault(canon, _keyword_category(canon))
         for s in found:
             freq[s] += 1
     print(

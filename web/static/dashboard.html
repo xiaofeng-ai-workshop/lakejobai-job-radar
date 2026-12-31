@@ -4306,13 +4306,38 @@ function renderDist(items){
     return '<span class="badge badge-tag" style="margin:2px 4px 2px 0;">'+esc(String(it.label||''))+' '+_pct(it.ratio)+'</span>';
   }).join('');
 }
+const SKILL_CATEGORY_ORDER=['项目管理','产品管理','协作/办公工具','AI/大模型','技术-开发','技术-数据','技术-部署/架构','商务/行业','软技能/领导力','招聘标签'];
+function _skillGroups(skills){
+  const map={};
+  (skills||[]).forEach(function(s){
+    const c=String((s&&s.category)||'')||'其他';
+    (map[c]=map[c]||[]).push(s);
+  });
+  return Object.keys(map).sort(function(a,b){
+    const ia=SKILL_CATEGORY_ORDER.indexOf(a),ib=SKILL_CATEGORY_ORDER.indexOf(b);
+    return (ia<0?99:ia)-(ib<0?99:ib);
+  }).map(function(c){return {category:c,items:map[c]};});
+}
+function _sampleHint(n,low){
+  n=Number(n)||0;
+  if(low||n<20)return '<span class="badge badge-missing_url" style="margin-left:6px;">样本不足，不做结论</span>';
+  if(n<200)return '<span class="badge badge-tag" style="margin-left:6px;">建议 ≥200 条更稳</span>';
+  return '';
+}
 function renderSkillBars(skills){
   if(!skills||!skills.length)return '<div style="font-size:11.5px;color:var(--text-3);">暂无技能数据（样本不足）</div>';
   const max=Math.max.apply(null,skills.map(function(s){return Number(s.prevalence)||0;}))||1;
-  return skills.map(function(s){
-    const p=Number(s.prevalence)||0;
-    return '<div style="margin-bottom:6px;"><div style="display:flex;justify-content:space-between;font-size:11.5px;"><span>'+esc(String(s.skill||''))+'</span><span style="font-family:var(--mono);color:var(--text-2);">'+esc(String(s.count))+' 条 · '+_pct(p)+'</span></div>'
-      +'<div style="height:6px;background:var(--bg-3);border-radius:3px;margin-top:3px;overflow:hidden;"><div style="height:100%;width:'+Math.round(p/max*100)+'%;background:linear-gradient(90deg,var(--accent),var(--accent-2));"></div></div></div>';
+  return _skillGroups(skills).map(function(g){
+    return '<div style="margin-bottom:10px;">'
+      +'<div style="font-size:10.5px;color:var(--text-3);letter-spacing:.04em;margin:0 0 5px;">'+esc(g.category)+'</div>'
+      +g.items.map(function(s){
+        const p=Number(s.prevalence)||0;
+        const tier=String(s.tier||'');
+        const tierBadge=tier?' <span style="color:var(--text-3);font-size:10px;border:1px solid var(--border);border-radius:3px;padding:0 3px;margin-left:2px;">'+esc(tier)+'</span>':'';
+        return '<div style="margin-bottom:6px;"><div style="display:flex;justify-content:space-between;font-size:11.5px;"><span>'+esc(String(s.skill||''))+tierBadge+'</span><span style="font-family:var(--mono);color:var(--text-2);">'+esc(String(s.count))+' 条 · '+_pct(p)+'</span></div>'
+          +'<div style="height:6px;background:var(--bg-3);border-radius:3px;margin-top:3px;overflow:hidden;"><div style="height:100%;width:'+Math.round(p/max*100)+'%;background:linear-gradient(90deg,var(--accent),var(--accent-2));"></div></div></div>';
+      }).join('')
+      +'</div>';
   }).join('');
 }
 function renderProfileFit(p){
@@ -4358,12 +4383,13 @@ function renderProfileDiff(diff){
 }
 function renderProfile(p,diff,history){
   const sb=p.salary_band||{};
+  const low=_sampleHint(p.sample_size,p.low_sample);
   let html='<div class="section" style="margin:0 0 12px;padding:14px 16px;">'
     +'<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;">'
       +'<div><b style="font-size:13px;">'+esc(String(p.keyword||''))+'</b> '
         +'<span class="badge badge-tag">'+esc(String(p.city||'全国'))+'</span> '
         +'<span class="badge badge-tag">周期：'+esc(EVAL_CYCLE_LABELS[p.cycle_tag]||String(p.cycle_tag||'—'))+'</span> '
-        +'<span class="badge badge-tag">样本 '+esc(String(p.sample_size||0))+' 条</span></div>'
+        +'<span class="badge badge-tag">样本 '+esc(String(p.sample_size||0))+' 条</span>'+low+'</div>'
       +'<div style="font-size:11px;color:var(--text-3);">快照时间 '+esc(String(p.snapshot_at||''))+'</div>'
     +'</div>'
     +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px;">'
@@ -4471,7 +4497,7 @@ function renderReports(){
         +'<div><b style="font-size:13px;">'+esc(String(p.keyword||''))+'</b> '
           +'<span class="badge badge-tag">'+esc(String(p.city||'全国'))+'</span> '
           +'<span class="badge badge-tag">'+esc(EVAL_CYCLE_LABELS[p.cycle_tag]||String(p.cycle_tag||'—'))+'</span> '
-          +'<span class="badge badge-tag">样本 '+esc(String(p.sample_size||0))+' 条</span></div>'
+          +'<span class="badge badge-tag">样本 '+esc(String(p.sample_size||0))+' 条</span>'+_sampleHint(p.sample_size,p.low_sample)+'</div>'
         +'<div style="font-size:11px;color:var(--text-3);">'+esc(String(p.snapshot_at||''))+'</div>'
       +'</div>'
       +'<div style="font-size:11.5px;color:var(--text-2);margin-top:6px;">薪资带中位数：'

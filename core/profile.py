@@ -3,13 +3,45 @@
 import json
 from typing import Optional
 
-from core.analyze import _dist_table, _salary_stats, analyze_market
+from core.analyze import SKILL_MAP_V2, _dist_table, _salary_stats, analyze_market
 
 LOW_SAMPLE_THRESHOLD = 20      # 样本偏少标注阈值（低于此值不做结论）
+RECOMMENDED_SAMPLE = 200       # 建议样本量（达到后覆盖率排序才稳）
 MIN_SKILL_COUNT = 2            # 技能去噪：至少出现 2 次
-TOP_SKILLS = 20
+TOP_SKILLS = 24
+TIER_MUST = 0.5                # 覆盖率 ≥50%：必备（几乎人人都要，区分度低）
+TIER_COMMON = 0.25             # 覆盖率 ≥25%：常见；更低为加分（区分度高）
+SKILL_CATEGORY_ORDER = list(SKILL_MAP_V2) + ["招聘标签"]
 PREVALENCE_SHIFT = 0.10        # 覆盖率变化显著阈值
 SALARY_SHIFT_K = 2.0           # 薪资中位数迁移显著阈值（千元）
+
+
+def skill_tier(prevalence: float) -> str:
+    """覆盖率分档：必备 / 常见 / 加分，用来区分「人人都要」和「有区分度」。"""
+    if prevalence >= TIER_MUST:
+        return "必备"
+    if prevalence >= TIER_COMMON:
+        return "常见"
+    return "加分"
+
+
+def sample_hint(n: int, low_sample: bool = False) -> str:
+    """样本量提示：少于 20 条不做结论；少于 200 条提示继续补样本。"""
+    if low_sample or n < LOW_SAMPLE_THRESHOLD:
+        return f"样本不足（{n} 条，少于 {LOW_SAMPLE_THRESHOLD} 条），仅作趋势参考，不构成结论"
+    if n < RECOMMENDED_SAMPLE:
+        return f"样本 {n} 条，建议达到 {RECOMMENDED_SAMPLE} 条以上时再下结论"
+    return ""
+
+
+def group_skills(skills: list) -> list:
+    """按类别分组：词典类别顺序 → 招聘标签 → 其他；组内保持原顺序（覆盖率降序）。"""
+    buckets = {}
+    for item in skills or []:
+        cat = (item.get("category") or "").strip() or "其他"
+        buckets.setdefault(cat, []).append(item)
+    order = SKILL_CATEGORY_ORDER
+    return [(cat, buckets[cat]) for cat in sorted(buckets, key=lambda c: order.index(c) if c in order else len(order))]
 
 
 def _kws_of(keyword: str) -> list:
@@ -40,6 +72,7 @@ def build_snapshot(target_role: dict, limit: int = 300) -> dict:
                 "count": c,
                 "prevalence": prevalence,
                 "category": cats.get(s, ""),
+                "tier": skill_tier(prevalence),
             }
         )
     skills_top = skills_top[:TOP_SKILLS]
@@ -152,6 +185,7 @@ def render_report_markdown(profile: dict, diff: Optional[dict] = None) -> str:
     skills = _loads(profile.get("skills_json"), [])
     salary = _loads(profile.get("salary_band_json"), {})
     sample_n = profile.get("sample_size", 0) or 0
+    hint = sample_hint(sample_n, bool(profile.get("low_sample")))
     lines = [
         f"# 岗位画像周期报告 — {profile.get('keyword', '')}（{profile.get('city', '') or '全国'}）",
         "",
@@ -159,17 +193,26 @@ def render_report_markdown(profile: dict, diff: Optional[dict] = None) -> str:
         f"- 评估周期：{profile.get('cycle_tag') or ''}",
         f"- 样本数：{sample_n}" + ("（样本偏少，覆盖率仅供参考）" if profile.get("low_sample") else ""),
     ]
+    if hint:
+        lines.append(f"- 样本提示：{hint}")
     if salary:
         lines.append(
             f"- 薪资带中位数：{salary.get('lo_med')}-{salary.get('hi_med')}K（可解析 {salary.get('n', 0)} 条）"
         )
     lines += ["", "## TOP 技能覆盖率", ""]
+    if hint:
+        lines += [f"> {hint}", ""]
     if not skills:
         lines += ["（暂无技能数据）", ""]
-    for item in skills:
-        lines.append(
-            f"- {item.get('skill')}：{item.get('count')} 条（覆盖率 {round(item.get('prevalence', 0) * 100, 1)}%）"
-        )
+    for cat, items in group_skills(skills):
+        lines.append(f"### {cat}")
+        for item in items:
+            tier = item.get("tier") or ""
+            tail = f"，{tier}" if tier else ""
+            lines.append(
+                f"- {item.get('skill')}：{item.get('count')} 条（覆盖率 {round(item.get('prevalence', 0) * 100, 1)}%{tail}）"
+            )
+        lines.append("")
     if diff:
         lines += ["", "## 与上次快照差异", ""]
         lines.append(f"- 结论：{diff.get('advice')}")

@@ -280,12 +280,12 @@ def test_analyze_market_merges_jd_keywords(monkeypatch):
     _, _, _, _, non_tech, skills, cats = analyze_mod.analyze_market(50, kws=["后端开发"], tech_only=True)
     assert non_tech == []
     freq = dict(skills)
-    assert freq.get("rust") == 2  # 标签补进词频，跨岗位累计
-    assert freq.get("python") == 1  # 正文与标签重复时只计一次
-    assert freq.get("企业内部技术项目管理") == 1  # 词典外的平台标签保留
-    assert cats.get("rust") == "招聘标签"
+    assert freq.get("Rust") == 2  # 标签补进词频，跨岗位累计（规范写法）
+    assert freq.get("Python") == 1  # 正文与标签重复时只计一次
+    assert freq.get("企业内部技术项目管理") == 1  # 词典外的真实需求标签保留
+    assert cats.get("Rust") == "技术-开发"  # 扩词典后 Rust 归「技术-开发」
     assert cats.get("企业内部技术项目管理") == "招聘标签"
-    assert cats.get("python") == "技术-开发"
+    assert cats.get("Python") == "技术-开发"
 
 
 def test_fetch_detail_line_fallback_drops_tag_lines_from_body(monkeypatch):
