@@ -30,6 +30,7 @@ from urllib.parse import quote_plus, urlencode
 from playwright.sync_api import sync_playwright
 
 from core.jd_text import clean_jd_text, extract_jd_from_lines, finalize_keywords
+from core.job_status import parse_job_status
 
 # Windows 编码修复（就地重配，避免替换 sys.stdout 破坏 pytest 等宿主的输出捕获）
 if hasattr(sys.stdout, "reconfigure"):
@@ -1015,6 +1016,14 @@ class BossScraper:
 
     # ── 详情页 ──
 
+    # 岗位在线状态（2026-12-31 实机核对）：在线「招聘中」/ 关闭「职位已关闭」都在同一节点：
+    #   <div class="job-banner">...<div class="info-primary"><div class="job-status"><span>招聘中</span></div>
+    # 页面下方 .smallbanner 里还有一个隐藏的同名节点，优先取 .job-banner 内的那个。
+    _JOB_STATUS_JS = """() => {
+        const el = document.querySelector('.job-banner .job-status') || document.querySelector('.job-status');
+        return el ? (el.innerText || '').trim() : '';
+    }"""
+
     # 真实详情页（2026-12-31 实机核对）：
     #   <div class="detail-content-header"><h3>职位描述</h3></div>
     #   <ul class="job-keyword-list"><li>番剧</li>...</ul>
@@ -1104,10 +1113,26 @@ class BossScraper:
         return {jdText, tags};
     }"""
 
+    def detect_job_status(self, response=None):
+        """读当前详情页的岗位在线状态：active / closed / gone / ''（未知）。"""
+        http_status = getattr(response, "status", None) if response is not None else None
+        title = ""
+        try:
+            title = self.page.title() or ""
+        except Exception:
+            pass
+        try:
+            raw = self.page.evaluate(self._JOB_STATUS_JS)
+            status_text = raw if isinstance(raw, str) else ""
+        except Exception:
+            status_text = ""
+        return parse_job_status(status_text, http_status=http_status, title=title)
+
     def fetch_detail(self, url):
-        """访问详情页，提取 JD 正文（jd_text）+ 技能标签（jd_keywords）+ HR/招聘者信息 + 活跃度。
+        """访问详情页，提取 JD 正文（jd_text）+ 技能标签（jd_keywords）+ HR/招聘者信息 + 活跃度 + 岗位在线状态。
 
         description 仅作为 jd_text 的兼容别名保留（存库侧只把正文写 description，关键词另存 jd_keywords）。
+        job_status：active 在招 / closed 已关闭 / gone 链接失效(404) / '' 无法判断。
         """
         result = {
             "description": "",
@@ -1117,10 +1142,22 @@ class BossScraper:
             "hr_title": "",
             "hr_active_label": "",
             "hr_active_days": -1,
+            "job_status": "",
+            "login_required": False,
         }
         try:
-            self.page.goto(url, wait_until="load", timeout=45000)
+            resp = self.page.goto(url, wait_until="load", timeout=45000)
             pause(2, 4)
+
+            # 未登录时详情页会跳登录页：标记后直接返回，避免把登录页当岗位页解析
+            try:
+                cur_url = (self.page.url or "").lower()
+            except Exception:
+                cur_url = ""
+            if "/web/user/" in cur_url:
+                result["login_required"] = True
+                return result
+            result["job_status"] = self.detect_job_status(resp)
 
             # ── 提取招聘者信息（真实 DOM：.job-boss-info 区块优先，旧页面退回行扫描）──
             try:

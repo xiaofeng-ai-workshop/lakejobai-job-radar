@@ -329,3 +329,7 @@ def test_detail_selectors_match_verified_dom():
     hr_js = boss_firefox.BossScraper._HR_INFO_JS
     for token in (".job-boss-info", ".boss-info-attr", ".boss-active-time"):
         assert token in hr_js
+    # 岗位在线状态节点（招聘中 / 职位已关闭）2026-12-31 实机核对
+    status_js = boss_firefox.BossScraper._JOB_STATUS_JS
+    for token in (".job-banner", ".job-status"):
+        assert token in status_js

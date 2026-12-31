@@ -52,7 +52,9 @@ def get_status() -> dict:
     }
 
 
-async def scheduler_tick(now: datetime = None, collect_fn=None, eval_fn=None, automation=None) -> list:
+async def scheduler_tick(
+    now: datetime = None, collect_fn=None, eval_fn=None, automation=None, recheck_fn=None
+) -> list:
     """执行一轮到期检查；返回本轮处理结果（供路由手动触发与单测注入 mock）。"""
     now = now or datetime.now()
     collect_fn = collect_fn or (lambda role: target_jobs.collect_target(role, automation=automation))
@@ -98,6 +100,17 @@ async def scheduler_tick(now: datetime = None, collect_fn=None, eval_fn=None, au
                 entry["error"] = str(exc)[:200]
             bs.update_target_role(role["id"], {"last_eval_at": now.strftime("%Y-%m-%d %H:%M:%S")})
             results.append(entry)
+
+    # 岗位关闭回访（方案 2）：无待回访岗位时零开销；每日上限与最小间隔在 recheck_job_status 内约束
+    recheck_fn = recheck_fn or target_jobs.recheck_job_status
+    try:
+        rres = recheck_fn()
+        if asyncio.iscoroutine(rres):
+            rres = await rres
+        if isinstance(rres, dict) and (rres.get("checked") or rres.get("login_required")):
+            results.append({"type": "recheck_status", "result": rres})
+    except Exception as exc:
+        results.append({"type": "recheck_status", "error": str(exc)[:200]})
 
     _state["last_tick_at"] = now.strftime("%Y-%m-%d %H:%M:%S")
     _state["last_results"] = results[-20:]

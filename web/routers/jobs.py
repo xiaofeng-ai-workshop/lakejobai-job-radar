@@ -25,6 +25,7 @@ from boss_state import (
     list_applications,
     list_shortlists,
     remove_from_shortlist,
+    set_job_status,
     update_application_from_job,
     update_application_status,
 )
@@ -87,6 +88,12 @@ class FetchDetailsRequest(BaseModel):
     limit: int = 200
 
 
+class RecheckStatusRequest(BaseModel):
+    """回访岗位详情页核实是否还在招（方案 2）。"""
+
+    limit: Optional[int] = 10
+
+
 
 class ChatSuggestionRequest(BaseModel):
     job_url: str
@@ -141,6 +148,10 @@ def _search_job_payload(job: dict, application: Optional[dict] = None) -> dict:
         "force_applied": application.get("force_applied") or 0,
         "force_reason": application.get("force_reason") or "",
         "collected_at": application.get("collected_at"),
+        # 岗位在线状态：active 在招 / closed 已关闭 / gone 链接失效 / '' 未检测
+        "job_status": application.get("job_status") or "",
+        "status_checked_at": application.get("status_checked_at"),
+        "closed_at": application.get("closed_at"),
     }
 
 
@@ -570,8 +581,15 @@ async def fetch_job_details(req: FetchDetailsRequest):
                 try:
                     d = await _run_pw(deps.automation.fetch_detail, url)
                     d = d or {}
-                    desc = (d.get("jd_text") or d.get("description") or "").strip()
                     existing = get_application_by_url(url)
+                    if existing and d.get("login_required"):
+                        failed.append({"url": url, "error": "登录态已失效，请重新扫码登录"})
+                        continue
+                    # 无论是否取到正文都回写岗位在线状态（已关闭 / 404 岗位也要标记）
+                    status = (d.get("job_status") or "").strip()
+                    if existing and status in ("active", "closed", "gone"):
+                        set_job_status(existing["id"], status)
+                    desc = (d.get("jd_text") or d.get("description") or "").strip()
                     if desc and existing:
                         update_application_from_job(
                             existing["id"],
@@ -600,6 +618,26 @@ async def fetch_job_details(req: FetchDetailsRequest):
             + (f"，{len(failed)} 个失败" if failed else "")
         ),
     }
+
+
+@router.post("/api/jobs/recheck-status")
+async def recheck_job_status_route(req: Optional[RecheckStatusRequest] = None):
+    """回访岗位详情页核实是否还在招（方案 2）。
+
+    默认一批 10 条；人工触发只跳过 1 小时最小间隔，每日上限 30 条仍生效；
+    状态写回 job_status / status_checked_at / closed_at。
+    """
+    if not deps.automation or deps.automation.page is None:
+        raise HTTPException(status_code=503, detail="浏览器未启动，请先到设置Tab点击「启动浏览器」")
+    limit = max(1, min(int((req.limit if req else 10) or 10), 30))
+    from web import target_jobs
+
+    res = await target_jobs.recheck_job_status(limit=limit, force=True)
+    if res.get("skipped") == "browser_busy":
+        raise HTTPException(status_code=409, detail="浏览器正忙，请稍后重试（其他操作进行中）")
+    if res.get("skipped") == "daily_limit":
+        raise HTTPException(status_code=429, detail="今日浏览器操作已达上限")
+    return res
 
 
 

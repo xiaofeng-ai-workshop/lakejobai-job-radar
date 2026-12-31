@@ -20,6 +20,33 @@ supersedes:
 
 ---
 
+## 2026-12-31 — 岗位关闭检测：详情页状态识别 + 投递前拦截（方案 3）+ 限额回访（方案 2）
+
+### 实测（登录态，10 个 3 个月前采集的老岗位）
+
+- 在线岗位：`.job-banner .job-primary .info-primary .job-status > span` 文本 = 「招聘中」
+- 已关闭岗位：同位置文本 = 「职位已关闭」（JD 正文 / 技能标签 / HR 仍在页面里，不能靠正文是否为空判断）
+- 链接失效：HTTP 404 + title「您访问的页面不存在-BOSS直聘」；10 条样本 = 4 条已关闭、3 条 404、2 条在线、1 条导航中断
+
+### 改动
+
+- `core/job_status.py`（新增）：`parse_job_status(状态文本, http_status, title)` → `active` / `closed` / `gone` / `''`
+- `boss_state.py`：`applications` 增列 `job_status` / `status_checked_at` / `closed_at`（兼容迁移）；`set_job_status`（首次关闭记 `closed_at`，恢复在招清空）；`list_jobs_for_status_recheck`（未关闭 + 投递相关状态 + 从未查或超 3 天未查，最久未查优先）
+- `boss_firefox.py`：`_JOB_STATUS_JS` + `detect_job_status`；`fetch_detail` 返回 `job_status`，并识别跳 `/web/user/` 为 `login_required`（直接返回，不解析登录页）
+- 方案 3（投递前校验）：`boss_automation.apply_to_job` 打开详情页后读状态，`closed`/`gone` 返回 `{success: false, closed: true, job_status, message}` 并落库，不找按钮不点击；`active` 顺带刷新；`web/routers/apply.py` 单投把 `closed` 转 HTTP 409 `{code: job_closed, message, job_status}`
+- 方案 2（回访核实）：`web/target_jobs.recheck_job_status` 每批 ≤10、每日上限 30、非手动至少间隔 1 小时（day/count/at 记 settings）；手动路由 `POST /api/jobs/recheck-status`（只跳过间隔、每日上限仍生效）；`web/scheduler.py` 每轮 tick 末尾调用（无待回访岗位零开销，无结果不追加）
+- 状态顺带回写：`/api/jobs/fetch-details` 与 `collect_target` 补 JD 时写 `job_status`（无正文也写，覆盖 404 岗位）；`_search_job_payload` 透出 `job_status` / `status_checked_at` / `closed_at`
+- 前端 `dashboard.html`：搜索卡片与投递记录页显示「已关闭 / 链接失效」灰标；已关闭岗位不显示投递/评估按钮、不计入「一键投递」；投递被 `job_closed` 拦截时卡片即时标灰；投递记录页加「检测岗位状态」按钮
+
+### 验证
+
+- 新增 `tests/test_job_status.py` 8 例；`tests/test_jd_split.py` 增加 `.job-status` 选择器守护；全量 `pytest -q` 110 passed / 6 skipped；`ruff check` 改动文件全过；`dashboard.html` 保持 LF
+- 隔离端到端（副本库 + 复制 profile 独立启动）：回访 5 条 → 在招 3、已关闭 1、链接失效 1，写库 `job_status` / `closed_at` 正确，计数器 5/30
+- 方案 3 实机对已关闭岗位调 `apply_to_job`：页面弹出「账号异常」安全提示，被 `check_page_safety` 拦下未投递（`closed` 分支由单测覆盖；已停止继续访问）
+- 未改真实库、未真实投递
+
+---
+
 ## 2026-12-31 — 画像技能增强：词典 195→414 词、别名归一、平台标签去噪、覆盖度分档与分组、样本提示
 
 ### 改动

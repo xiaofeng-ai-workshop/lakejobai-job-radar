@@ -17,6 +17,7 @@ from boss_state import (
     add_application,
     get_application_by_url,
     update_application_status,
+    set_job_status,
     get_setting,
     get_today_application_count,
     get_or_create_conversation,
@@ -383,18 +384,41 @@ class BossAutomation(BossScraper):
         try:
             # 改用 domcontentloaded：详情页有大量外链广告/统计脚本，
             # 等 load 会卡 10-30s，对投递无意义；dom 出完就够。
-            self.page.goto(job_url, wait_until="domcontentloaded", timeout=20000)
+            resp = self.page.goto(job_url, wait_until="domcontentloaded", timeout=20000)
             pause(0.5, 1)
 
             if not self.check_page_safety():
                 return {"success": False, "message": "安全检查未通过"}
+
+            # 投递前校验（方案 3）：读真实详情页的岗位状态，关闭/失效直接拦截并落库
+            job_status = self.detect_job_status(resp)
 
             # 检查是否已投递
             if self._has_text("已沟通", "继续沟通"):
                 existing = get_application_by_url(job_url)
                 if existing and existing["status"] == "pending":
                     update_application_status(existing["id"], "applied")
+                if existing and job_status in ("active", "closed", "gone"):
+                    set_job_status(existing["id"], job_status)
                 return {"success": True, "message": "已投递过", "already_applied": True}
+
+            # 岗位已关闭 / 链接失效：不找按钮、不投递，标记后返回
+            if job_status in ("closed", "gone"):
+                existing = get_application_by_url(job_url)
+                if existing:
+                    set_job_status(existing["id"], job_status)
+                msg = (
+                    "该岗位已关闭，已标记并跳过"
+                    if job_status == "closed"
+                    else "该岗位链接已失效（页面不存在），已标记并跳过"
+                )
+                print(f"  ⛔ {msg}: {job_url[:60]}")
+                return {"success": False, "closed": True, "job_status": job_status, "message": msg}
+
+            if job_status == "active":
+                existing = get_application_by_url(job_url)
+                if existing:
+                    set_job_status(existing["id"], "active")
 
             # 查找"立即沟通"按钮
             apply_btn = self._find_element(SELECTORS["apply_button"])

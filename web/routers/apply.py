@@ -79,6 +79,17 @@ async def apply_to_job(req: ApplyRequest):
     except BrowserDailyLimit:
         raise HTTPException(status_code=429, detail="今日浏览器操作已达上限")
 
+    # 投递前校验（方案 3）：详情页显示岗位已关闭 / 链接失效 → 明确拦截，前端据此标灰卡片
+    if result.get("closed"):
+        raise HTTPException(
+            status_code=409,
+            detail={
+                "code": "job_closed",
+                "message": result.get("message") or "该岗位已关闭，已跳过",
+                "job_status": result.get("job_status") or "closed",
+            },
+        )
+
     if result.get("success"):
         if gate.get("forced") and gate.get("app"):
             mark_force_applied(gate["app"]["id"], gate.get("force_reason", ""))

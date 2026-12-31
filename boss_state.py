@@ -300,6 +300,10 @@ def init_db():
         ("target_role_id", "INTEGER"),
         ("collected_at", "TIMESTAMP"),
         ("jd_keywords", "TEXT DEFAULT ''"),
+        # 岗位在线状态（方案 2/3）：active 在招 / closed 已关闭 / gone 链接失效 / '' 未检测
+        ("job_status", "TEXT DEFAULT ''"),
+        ("status_checked_at", "TIMESTAMP"),
+        ("closed_at", "TIMESTAMP"),
     ]
     for col, col_def in app_columns:
         try:
@@ -721,6 +725,48 @@ def update_application_from_job(app_id: int, job: dict) -> Optional[dict]:
     )
     db.commit()
     return get_application(app_id)
+
+
+def set_job_status(app_id: int, status: str) -> Optional[dict]:
+    """写岗位在线状态（active / closed / gone），刷新 status_checked_at。
+
+    首次判为关闭/失效时记 closed_at；恢复在招时清空 closed_at。未知值忽略不写。
+    """
+    status = (status or "").strip()
+    if status not in ("active", "closed", "gone"):
+        return None
+    db = get_db()
+    if status == "active":
+        db.execute(
+            "UPDATE applications SET job_status=?, status_checked_at=CURRENT_TIMESTAMP, closed_at=NULL WHERE id=?",
+            (status, app_id),
+        )
+    else:
+        db.execute(
+            "UPDATE applications SET job_status=?, status_checked_at=CURRENT_TIMESTAMP, "
+            "closed_at=COALESCE(closed_at, CURRENT_TIMESTAMP) WHERE id=?",
+            (status, app_id),
+        )
+    db.commit()
+    return get_application(app_id)
+
+
+def list_jobs_for_status_recheck(stale_days: int = 3, limit: int = 10) -> List[dict]:
+    """待回访岗位（方案 2）：未关闭、投递相关状态、从未检查或超 stale_days 未检查；最久没查的优先。"""
+    db = get_db()
+    rows = db.execute(
+        """SELECT * FROM applications
+           WHERE job_url != ''
+             AND status IN ('pending', 'applied', 'replied', 'interview')
+             AND COALESCE(job_status, '') NOT IN ('closed', 'gone')
+             AND (status_checked_at IS NULL OR status_checked_at = ''
+                  OR status_checked_at < datetime('now', ?))
+           ORDER BY CASE WHEN status_checked_at IS NULL OR status_checked_at = '' THEN 0 ELSE 1 END,
+                    status_checked_at ASC, id DESC
+           LIMIT ?""",
+        (f"-{int(stale_days)} days", int(limit)),
+    ).fetchall()
+    return [_row_to_dict(r) for r in rows]
 
 
 def list_applications(status: Optional[str] = None, limit: int = 50) -> List[dict]:

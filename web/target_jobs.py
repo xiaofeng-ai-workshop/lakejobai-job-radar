@@ -281,6 +281,10 @@ async def collect_target(role: dict, automation=None) -> dict:
                         print(f"[scheduler] 补 JD 失败 app={app_id} err={exc}")
                         continue
                     d = d or {}
+                    # 顺带回写岗位在线状态（active/closed/gone），关闭岗位后续不回访、不再投
+                    status = (d.get("job_status") or "").strip()
+                    if status in ("active", "closed", "gone"):
+                        bs.set_job_status(app_id, status)
                     desc = (d.get("jd_text") or d.get("description") or "").strip()
                     if desc:
                         bs.update_application_from_job(
@@ -323,3 +327,106 @@ async def collect_target(role: dict, automation=None) -> dict:
         "jobs": len(jobs),
     }
 
+
+# ── 岗位关闭回访（方案 2）：每批最多 10 条、每日上限 30 条、非手动至少间隔 1 小时 ──
+STATUS_RECHECK_BATCH = 10
+STATUS_RECHECK_DAILY_CAP = 30
+STATUS_RECHECK_MIN_INTERVAL_SEC = 3600
+STATUS_RECHECK_STALE_DAYS = 3
+
+
+async def recheck_job_status(limit: int = STATUS_RECHECK_BATCH, force: bool = False, automation=None) -> dict:
+    """回访候选岗位详情页，核实是否还在招并写入 job_status / status_checked_at / closed_at。
+
+    - 候选：未关闭 + pending/applied/replied/interview + 从未查或超 3 天未查（最久未查优先）
+    - 调度器调用 force=False：受每日 30 条上限与 1 小时最小间隔约束；
+    - 手动路由调用 force=True：只跳过最小间隔，每日上限依然生效。
+    """
+    auto = automation or deps.automation
+    if not auto or getattr(auto, "page", None) is None:
+        return {"checked": 0, "skipped": "browser_not_ready", "message": "浏览器未启动"}
+
+    today = datetime.now().strftime("%Y-%m-%d")
+    used = int(bs.get_setting("status_recheck_count", "0") or 0) if bs.get_setting("status_recheck_day", "") == today else 0
+    if used >= STATUS_RECHECK_DAILY_CAP:
+        return {
+            "checked": 0,
+            "skipped": "daily_cap",
+            "daily_used": used,
+            "daily_cap": STATUS_RECHECK_DAILY_CAP,
+            "message": f"今日已回访 {used}/{STATUS_RECHECK_DAILY_CAP} 条，达上限",
+        }
+    if not force:
+        last_raw = bs.get_setting("status_recheck_at", "")
+        if last_raw:
+            try:
+                elapsed = (datetime.now() - datetime.strptime(last_raw, "%Y-%m-%d %H:%M:%S")).total_seconds()
+                if elapsed < STATUS_RECHECK_MIN_INTERVAL_SEC:
+                    return {
+                        "checked": 0,
+                        "skipped": "too_soon",
+                        "next_in_sec": int(STATUS_RECHECK_MIN_INTERVAL_SEC - elapsed),
+                    }
+            except ValueError:
+                pass
+
+    take = max(0, min(int(limit or STATUS_RECHECK_BATCH), STATUS_RECHECK_DAILY_CAP - used))
+    rows = bs.list_jobs_for_status_recheck(stale_days=STATUS_RECHECK_STALE_DAYS, limit=take)
+    if not rows:
+        return {
+            "checked": 0,
+            "active": 0,
+            "closed": 0,
+            "gone": 0,
+            "failed": 0,
+            "remaining": STATUS_RECHECK_DAILY_CAP - used,
+            "daily_cap": STATUS_RECHECK_DAILY_CAP,
+            "message": "没有待回访的岗位",
+        }
+
+    stats = {"checked": 0, "active": 0, "closed": 0, "gone": 0, "failed": 0, "login_required": False}
+    try:
+        async with browser_session("recheck-status"):
+            for app in rows:
+                url = (app.get("job_url") or "").strip()
+                if not url:
+                    continue
+                try:
+                    d = await deps._run_pw(auto.fetch_detail, url)
+                except (BrowserBusy, BrowserDailyLimit):
+                    raise
+                except Exception as exc:
+                    stats["failed"] += 1
+                    print(f"[recheck-status] 回访失败 app={app.get('id')} err={exc}")
+                    continue
+                d = d or {}
+                if d.get("login_required"):
+                    stats["login_required"] = True
+                    break
+                status = (d.get("job_status") or "").strip()
+                if status in ("active", "closed", "gone"):
+                    bs.set_job_status(app["id"], status)
+                    stats[status] += 1
+                else:
+                    stats["failed"] += 1
+                stats["checked"] += 1
+    except BrowserBusy:
+        return {"checked": 0, "skipped": "browser_busy", "message": "浏览器正忙，请稍后重试"}
+    except BrowserDailyLimit:
+        return {"checked": 0, "skipped": "daily_limit", "message": "今日浏览器操作已达上限"}
+
+    used += stats["checked"]
+    bs.set_setting("status_recheck_day", today)
+    bs.set_setting("status_recheck_count", str(used))
+    bs.set_setting("status_recheck_at", datetime.now().strftime("%Y-%m-%d %H:%M:%S"))
+    stats["remaining"] = max(0, STATUS_RECHECK_DAILY_CAP - used)
+    stats["daily_cap"] = STATUS_RECHECK_DAILY_CAP
+    if stats["login_required"]:
+        stats["message"] = "登录态已失效，已停止回访，请重新扫码登录"
+    else:
+        stats["message"] = (
+            f"回访 {stats['checked']} 条：在招 {stats['active']}、已关闭 {stats['closed']}、链接失效 {stats['gone']}"
+            + (f"、无法判断 {stats['failed']}" if stats["failed"] else "")
+            + f"（今日 {used}/{STATUS_RECHECK_DAILY_CAP}）"
+        )
+    return stats

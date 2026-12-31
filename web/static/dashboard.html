@@ -713,6 +713,7 @@ body{
 .badge-skipped{background:var(--bg-3);color:var(--text-3);border-color:var(--border)}
 .badge-failed{background:var(--red-soft);color:#f87171;border-color:rgba(239,68,68,.25)}
 .badge-filtered{background:rgba(59,130,246,.15);color:#60a5fa;border-color:rgba(59,130,246,.3)}
+.badge-closed{background:var(--bg-3);color:var(--text-3);border-color:var(--border-2)}
 .badge-missing_url{background:var(--orange-soft);color:var(--orange);border-color:rgba(245,158,11,.25)}
 .badge-tag{
   background:var(--bg-3);
@@ -1856,6 +1857,7 @@ td a:hover{color:var(--accent)}
           <button class="btn btn-sm" id="appFilterFiltered" onclick="loadApplications('filtered')">已过滤</button>
           <button class="btn btn-sm" id="appFilterShortlist" onclick="loadShortlists()">收藏</button>
           <button class="btn btn-sm" onclick="fillJdAndScoreBatch(this)" title="给列表里缺 JD 的待投递岗位补抓 JD，再按绑定简历评估匹配分">补全JD并评估</button>
+          <button class="btn btn-sm" onclick="recheckJobStatus(this)" title="回访岗位详情页核实是否还在招（每批 10 条，每日上限 30 条）">检测岗位状态</button>
           <button class="btn btn-sm btn-success" onclick="batchApplyPending(event)" style="margin-left:auto;">一键投递</button>
           <button class="btn btn-sm btn-danger" onclick="confirmClearApplications()">清空列表</button>
         </div>
@@ -2551,8 +2553,9 @@ function renderJobs(jobs){
   grid.innerHTML=jobs.map((j,idx)=>{
     let hasUrl=!!j.job_url,s=j.status||(hasUrl?'pending':'missing_url'),titleText=j.job_title||j.title||'未知';
     let title=hasUrl?'<a href="'+attr(j.job_url)+'" target="_blank" rel="noopener">'+esc(titleText)+'</a>':esc(titleText);
+    let jobStatus=j.job_status||'',closedJob=(jobStatus==='closed'||jobStatus==='gone');
     let acts='';
-    if((s==='pending'||s==='failed')&&hasUrl){
+    if((s==='pending'||s==='failed')&&hasUrl&&!closedJob){
       if(j.match_score===null||j.match_score===undefined){
         acts+='<button class="btn btn-xs" data-action="score" data-url="'+attr(j.job_url)+'">评估匹配分</button> ';
       }
@@ -2590,6 +2593,7 @@ function renderJobs(jobs){
       +companyTag
       +cityTag
       +'<span class="badge '+sb[s]+'">'+sl[s]+'</span>'
+      +(closedJob?'<span class="badge badge-closed" title="'+(jobStatus==='gone'?'详情页 404，岗位链接已失效':'BOSS 详情页显示职位已关闭')+'">'+(jobStatus==='gone'?'链接失效':'已关闭')+'</span>':'')
       +jobMatchTagHtml(j)
       +hrActiveTag
       +dupTag
@@ -2629,9 +2633,14 @@ function applyOne(url,btn){
       refreshStatus();if(activeTab==='applications')loadApplications();
       toast('投递成功','success');
     }else if(d.detail&&typeof d.detail==='object'){
-      // 服务端投递闸门拦截（未评估 / 低于门槛 / 强制投递被拒）
+      // 服务端投递闸门拦截（未评估 / 低于门槛 / 强制投递被拒 / 岗位已关闭）
       toast(d.detail.message||'已拦截','warning',3200);
       if(btn){btn.disabled=false;btn.textContent='投递';}
+      if(d.detail.code==='job_closed'){
+        const jst=d.detail.job_status||'closed';
+        if(currentSearchJobs.length){currentSearchJobs=currentSearchJobs.map(j=>j.job_url===url?{...j,job_status:jst}:j);renderJobs(currentSearchJobs);}else loadJobs();
+        if(activeTab==='applications')loadApplications('');
+      }
       if(d.detail.code==='below_threshold'){showGateModal(url,d.detail);}
     }else{
       toast((typeof d.detail==='string'?d.detail:d.message)||'失败','error');
@@ -2710,7 +2719,7 @@ function renderAppPage(){
   let page=appAllJobs.slice(start,start+APP_PAGE_SIZE);
   if(!total){tbody.innerHTML='<tr><td colspan="8" class="empty">暂无记录</td></tr>';document.getElementById('appPagination').innerHTML='';return;}
   let sl={pending:'待投递',applied:'已投递',replied:'需要回复',skipped:'已跳过',failed:'失败',filtered:'已过滤'},sb={pending:'badge-pending',applied:'badge-applied',replied:'badge-replied',skipped:'badge-skipped',failed:'badge-failed',filtered:'badge-filtered'};
-  tbody.innerHTML=page.map(j=>{let s=j.status||'pending';return'<tr><td><a href="'+attr(j.job_url)+'" target="_blank">'+esc(j.job_title||j.title||'未知')+'</a></td><td>'+esc(j.company||'')+'</td><td>'+esc(j.salary||'')+'</td><td>'+esc(j.city||'')+'</td><td>'+appMatchCell(j)+'</td><td>'+esc(resumeNameOf(j.resume_id))+'</td><td><span class="badge '+sb[s]+'">'+sl[s]+'</span>'+(j.force_applied?' <span class="badge badge-filtered" title="'+esc(j.force_reason||'')+'">强制投递</span>':'')+'</td><td>'+(j.job_url?'<button class="btn btn-sm" onclick="scoreJobOne(\''+attr(j.job_url)+'\',this)">'+(j.match_score===null||j.match_score===undefined?'评估':'复评')+'</button> <button class="btn btn-sm btn-primary" onclick="applyOne(\''+attr(j.job_url)+'\',this)">投递</button>':'')+'</td></tr>';}).join('');
+  tbody.innerHTML=page.map(j=>{let s=j.status||'pending',jst=j.job_status||'',closedJob=(jst==='closed'||jst==='gone');return'<tr><td><a href="'+attr(j.job_url)+'" target="_blank">'+esc(j.job_title||j.title||'未知')+'</a>'+(closedJob?' <span class="badge badge-closed">'+(jst==='gone'?'链接失效':'已关闭')+'</span>':'')+'</td><td>'+esc(j.company||'')+'</td><td>'+esc(j.salary||'')+'</td><td>'+esc(j.city||'')+'</td><td>'+appMatchCell(j)+'</td><td>'+esc(resumeNameOf(j.resume_id))+'</td><td><span class="badge '+sb[s]+'">'+sl[s]+'</span>'+(j.force_applied?' <span class="badge badge-filtered" title="'+esc(j.force_reason||'')+'">强制投递</span>':'')+'</td><td>'+(j.job_url?'<button class="btn btn-sm" onclick="scoreJobOne(\''+attr(j.job_url)+'\',this)">'+(j.match_score===null||j.match_score===undefined?'评估':'复评')+'</button> '+(closedJob?'':'<button class="btn btn-sm btn-primary" onclick="applyOne(\''+attr(j.job_url)+'\',this)">投递</button>'):'')+'</td></tr>';}).join('');
   document.getElementById('appPagination').innerHTML='<button '+(appCurrentPage<=1?'disabled':'')+' onclick="appCurrentPage=1;renderAppPage()">«</button><button '+(appCurrentPage<=1?'disabled':'')+' onclick="appCurrentPage--;renderAppPage()">‹</button><span>'+(start+1)+'-'+Math.min(start+APP_PAGE_SIZE,total)+' / '+total+'</span><button '+(appCurrentPage>=totalPages?'disabled':'')+' onclick="appCurrentPage++;renderAppPage()">›</button><button '+(appCurrentPage>=totalPages?'disabled':'')+' onclick="appCurrentPage=appTotalPages;renderAppPage()">»</button>';
 }
 
@@ -3057,7 +3066,7 @@ async function batchApplyPending(e){
   if(e)e.stopPropagation();
   let el=document.getElementById('applyProgress');el.innerHTML='<div style="display:flex;align-items:center;gap:8px;color:var(--text-2);"><div class="spinner"></div> 加载中...</div>';
   let r=await fetch('/api/jobs?status=pending&limit=200'),d=await r.json();
-  let pending=(d.jobs||[]).filter(j=>j.job_url);
+  let pending=(d.jobs||[]).filter(j=>j.job_url&&j.job_status!=='closed'&&j.job_status!=='gone');
   if(!pending.length){el.innerHTML='<div class="empty">没有待投递岗位</div>';toast('没有待投递岗位','info');return;}
   let btn=document.querySelector('button[onclick="batchApplyPending(event)"]');
   _showPopoverConfirm(btn,'投递 '+pending.length+' 条待投递岗位',function(){
@@ -3072,9 +3081,9 @@ function doBatchApply(urls,elId){
   async function next(i){
     if(cancelled||i>=total){
       if(!cancelled){
-        let msg='完成: '+ok+' 成功 / '+blocked+' 被拦截 / 共 '+total;
+        let msg='完成: '+ok+' 成功 / '+blocked+' 被拦截（未达门槛或岗位已关闭） / 共 '+total;
         el.innerHTML='<div class="status-banner success" style="margin-top:8px;">'+esc(msg)+'</div>';
-        toast(blocked?('批量完成: '+ok+' 成功，'+blocked+' 条未达门槛被拦截'):('批量完成: '+ok+'/'+total),blocked?'warning':'success');
+        toast(blocked?('批量完成: '+ok+' 成功，'+blocked+' 条被拦截（未达门槛或岗位已关闭）'):('批量完成: '+ok+'/'+total),blocked?'warning':'success');
       }
       loadJobs();refreshStatus();if(elId==='applyProgress')loadApplications();
       return;
@@ -4532,7 +4541,7 @@ function exportReportMd(idx){
 function updateBatchBtnLabel(jobs){
   const btn=document.getElementById('btnBatchApply');
   if(!btn)return;
-  const pend=(jobs||[]).filter(function(j){return (j.status||'pending')==='pending'&&j.job_url;});
+  const pend=(jobs||[]).filter(function(j){return (j.status||'pending')==='pending'&&j.job_url&&j.job_status!=='closed'&&j.job_status!=='gone';});
   if(!pend.length){btn.textContent='一键投递🗳️';return;}
   let ok=0,low=0,un=0;
   pend.forEach(function(j){
@@ -4560,6 +4569,21 @@ function fillJdAndScoreBatch(btn){
     .catch(function(e){
       toast(e.message||'操作失败','error',3600);
       if(btn){btn.disabled=false;btn.textContent='补全JD并评估';}
+    });
+}
+function recheckJobStatus(btn){
+  if(btn){btn.disabled=true;btn.textContent='检测中…';}
+  _v2Fetch('/api/jobs/recheck-status',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({limit:10})})
+    .then(function(d){
+      const msg=(d&&d.message)||('已检测 '+((d&&d.checked)||0)+' 条');
+      toast(msg,d&&d.checked?'success':'info',4200);
+      if(btn){btn.disabled=false;btn.textContent='检测岗位状态';}
+      if(typeof loadJobs==='function')loadJobs();
+      if(activeTab==='applications')loadApplications('');
+    })
+    .catch(function(e){
+      toast(e.message||'检测失败','error',3600);
+      if(btn){btn.disabled=false;btn.textContent='检测岗位状态';}
     });
 }
 function goForcedRecords(){
