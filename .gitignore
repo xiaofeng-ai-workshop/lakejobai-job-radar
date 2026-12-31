@@ -37,3 +37,6 @@ reports/
 
 # WorkBuddy 工作数据(memory / 会话缓存)
 .workbuddy/
+
+# 临时产物(原型与预览页，不入库)
+.tmp/
