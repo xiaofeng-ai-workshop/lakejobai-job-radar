@@ -112,6 +112,13 @@ def _normalize_job_url(url: str) -> str:
 def _search_job_payload(job: dict, application: Optional[dict] = None) -> dict:
     """统一搜索结果和数据库记录的字段名，方便前端直接渲染。"""
     application = application or {}
+    breakdown = None
+    raw_breakdown = application.get("match_breakdown_json")
+    if raw_breakdown:
+        try:
+            breakdown = json.loads(raw_breakdown)
+        except (TypeError, ValueError):
+            breakdown = None
     return {
         "id": application.get("id"),
         "job_title": application.get("job_title") or job.get("title", ""),
@@ -125,6 +132,15 @@ def _search_job_payload(job: dict, application: Optional[dict] = None) -> dict:
         "hr_title": application.get("hr_title") or job.get("hr_title", ""),
         "description": application.get("description") or job.get("description", ""),
         "status": application.get("status") or ("pending" if job.get("url") else "missing_url"),
+        # V2 匹配与采集字段
+        "match_score": application.get("match_score"),
+        "match_breakdown": breakdown,
+        "match_at": application.get("match_at"),
+        "resume_id": application.get("resume_id"),
+        "target_role_id": application.get("target_role_id"),
+        "force_applied": application.get("force_applied") or 0,
+        "force_reason": application.get("force_reason") or "",
+        "collected_at": application.get("collected_at"),
     }
 
 
@@ -449,15 +465,42 @@ async def scan_and_apply(req: ScanAndApplyRequest = ScanAndApplyRequest()):
     - max_pages: 最多翻几页 (含当前页), 默认 5
     - dedup_company: 跳过已发公司
     - filter_inactive_hr: 跳过 HR 长时间不活跃
+    - 服务端闸门：每页卡片先入库，再逐条过 verify_apply_gate（未评估/低于门槛不投递），
+      被拦截计入 total_blocked 并在 blocked 里回传原因（与单投/apply-batch 同一套规则）
     """
     if not deps.automation:
         raise HTTPException(status_code=503, detail="浏览器未启动")
+
+    from web.gate import verify_apply_gate
 
     daily_limit = int(get_setting("daily_apply_limit", "15"))
     if get_today_application_count() >= daily_limit:
         raise HTTPException(status_code=429, detail="已达到今日投递上限")
 
     max_pages = max(1, min(int(req.max_pages or 5), 20))  # 1-20 页封顶
+    blocked: List[dict] = []
+
+    def _ensure_in_db(cards):
+        # 卡片默认不入库；先入库闸门才能按 job_url 查到匹配分与绑定目标
+        for j in cards:
+            url = _normalize_job_url(j.get("url", ""))
+            if not url:
+                continue
+            j["url"] = url
+            if not get_application_by_url(url):
+                add_application(j)
+
+    def _gate(url, card=None):
+        if not url:
+            return False
+        try:
+            verify_apply_gate(url)
+            return True
+        except HTTPException as exc:
+            detail = exc.detail if isinstance(exc.detail, dict) else {"message": str(exc.detail)}
+            blocked.append({"job_url": url, **detail})
+            return False
+
     try:
         async with browser_session("scan-and-apply"):
             result = await _run_pw(
@@ -466,11 +509,17 @@ async def scan_and_apply(req: ScanAndApplyRequest = ScanAndApplyRequest()):
                 greeting=req.greeting,
                 dedup_company=req.dedup_company if req.dedup_company is not None else True,
                 filter_inactive_hr=req.filter_inactive_hr if req.filter_inactive_hr is not None else True,
+                gate=_gate,
+                on_scanned=_ensure_in_db,
             )
     except BrowserBusy:
         raise HTTPException(status_code=409, detail="浏览器正忙，请稍后重试")
     except BrowserDailyLimit:
         raise HTTPException(status_code=429, detail="今日浏览器操作已达上限")
+    result = dict(result or {})
+    # 以闸门实际拦截明细为准（自动化层若未计数或计数偏差，明细数量更可信）
+    result["total_blocked"] = max(int(result.get("total_blocked") or 0), len(blocked))
+    result["blocked"] = blocked
     await broadcast_ws(
         {
             "type": "scan_apply_complete",
@@ -479,6 +528,7 @@ async def scan_and_apply(req: ScanAndApplyRequest = ScanAndApplyRequest()):
             "pages_processed": result.get("pages_processed", 0),
             "skipped_company": result.get("total_skipped_company", 0),
             "skipped_inactive_hr": result.get("total_skipped_inactive_hr", 0),
+            "blocked": result.get("total_blocked", 0),
         }
     )
     return result
@@ -519,21 +569,22 @@ async def fetch_job_details(req: FetchDetailsRequest):
             for url in urls:
                 try:
                     d = await _run_pw(deps.automation.fetch_detail, url)
-                    desc = (d.get("description") or "").strip()
-                    if desc:
-                        existing = get_application_by_url(url)
-                        if existing:
-                            update_application_from_job(
-                                existing["id"],
-                                {
-                                    "description": d.get("description", ""),
-                                    "hr_name": d.get("hr_name", ""),
-                                    "hr_title": d.get("hr_title", ""),
-                                    "hr_active_label": d.get("hr_active_label", ""),
-                                    "hr_active_days": d.get("hr_active_days", -1),
-                                },
-                            )
-                            updated += 1
+                    d = d or {}
+                    desc = (d.get("jd_text") or d.get("description") or "").strip()
+                    existing = get_application_by_url(url)
+                    if desc and existing:
+                        update_application_from_job(
+                            existing["id"],
+                            {
+                                "description": desc,
+                                "jd_keywords": d.get("jd_keywords") or [],
+                                "hr_name": d.get("hr_name", ""),
+                                "hr_title": d.get("hr_title", ""),
+                                "hr_active_label": d.get("hr_active_label", ""),
+                                "hr_active_days": d.get("hr_active_days", -1),
+                            },
+                        )
+                        updated += 1
                 except Exception as e:
                     failed.append({"url": url, "error": str(e)[:200]})
     except BrowserBusy:

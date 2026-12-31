@@ -6,7 +6,7 @@
 import json
 import sys
 from pathlib import Path
-from typing import Optional
+from typing import List, Optional
 
 from fastapi import APIRouter
 from pydantic import BaseModel
@@ -140,3 +140,105 @@ async def optimize_resume(req: OptimizeResumeRequest):
         return result
     except Exception as e:
         return {"error": f"AI优化失败: {e}", "one_line": "请检查AI配置", "optimize_tips": [], "action_items": []}
+
+
+# ══════════════════════════════════════
+#  V2 单 JD 匹配入库（L2）与批量评估
+# ══════════════════════════════════════
+
+_SKIP_MESSAGES = {
+    "no_application": "岗位不存在",
+    "no_resume": "请先在「简历管理」创建简历并设为默认",
+    "no_jd": "该岗位缺少 JD 全文，请先补齐 JD 后再评估",
+    "empty_resume_text": "所选简历内容为空，请先补充简历文本或上传附件",
+}
+
+
+class ScoreRequest(BaseModel):
+    job_url: str
+    resume_id: Optional[int] = None
+    force_refresh: bool = False
+
+
+class ScoreBatchRequest(BaseModel):
+    job_urls: Optional[List[str]] = None
+    resume_id: Optional[int] = None
+    limit: int = 20
+    force_refresh: bool = False
+
+
+def _pick_resume(resume_id: Optional[int], app: Optional[dict] = None):
+    import boss_state as bs
+
+    if resume_id:
+        return bs.get_resume(resume_id)
+    if app and app.get("resume_id"):
+        resume = bs.get_resume(int(app["resume_id"]))
+        if resume:
+            return resume
+    if app and app.get("target_role_id"):
+        role = bs.get_target_role(app["target_role_id"])
+        if role and role.get("resume_id"):
+            resume = bs.get_resume(int(role["resume_id"]))
+            if resume:
+                return resume
+    return bs.get_default_resume()
+
+
+@router.post("/api/jobs/score")
+def score_job(req: ScoreRequest):
+    """对单个岗位按简历算 L2 匹配分并落库（命中缓存 0 次大模型调用）。"""
+    from fastapi import HTTPException
+
+    from web import target_jobs
+
+    app = get_application_by_url(req.job_url)
+    if not app:
+        raise HTTPException(status_code=404, detail="岗位不存在")
+    resume = _pick_resume(req.resume_id, app)
+    res = target_jobs.score_application(app, resume, force_refresh=req.force_refresh)
+    if res.get("skipped"):
+        raise HTTPException(status_code=400, detail=_SKIP_MESSAGES.get(res["skipped"], f"无法评估：{res['skipped']}"))
+    updated = get_application_by_url(req.job_url) or app
+    return {"job": updated, "result": res}
+
+
+@router.post("/api/jobs/score-batch")
+def score_jobs_batch(req: ScoreBatchRequest):
+    """批量评估：给出 job_urls 时只评这些；否则评待投递且未评估/需复评的岗位。"""
+    from fastapi import HTTPException
+
+    from web import target_jobs
+
+    resume = _pick_resume(req.resume_id)
+    if not resume:
+        raise HTTPException(status_code=400, detail=_SKIP_MESSAGES["no_resume"])
+
+    if req.job_urls:
+        apps = [get_application_by_url(u) for u in req.job_urls]
+        apps = [a for a in apps if a]
+    else:
+        from boss_state import list_applications
+
+        candidates = list_applications("pending", limit=max(req.limit * 4, 80))
+        apps = [a for a in candidates if a.get("match_score") is None][: max(1, req.limit)]
+
+    results, skipped, errors = [], [], []
+    for app in apps:
+        try:
+            res = target_jobs.score_application(app, resume, force_refresh=req.force_refresh)
+        except Exception as exc:
+            errors.append({"job_url": app["job_url"], "error": str(exc)[:200]})
+            continue
+        if res.get("skipped"):
+            skipped.append({"job_url": app["job_url"], "reason": res["skipped"]})
+        else:
+            results.append({"job_url": app["job_url"], "match_score": res["match_score"]})
+    return {
+        "scored": len(results),
+        "results": results,
+        "skipped": skipped,
+        "errors": errors,
+        "resume_id": resume["id"],
+        "threshold": __import__("boss_state").get_apply_threshold(),
+    }

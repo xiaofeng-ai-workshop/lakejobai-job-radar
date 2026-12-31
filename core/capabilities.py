@@ -33,17 +33,22 @@ class Capability:
     status: str = "active"      # active | dead_link
 
 
-# 顺序即 §3.1 能力矩阵顺序
+# 顺序即 §3.1 能力矩阵顺序（同域能力保持连续，Web 能力对比页按域分组渲染）
 CAPABILITIES: List[Capability] = [
     Capability("采集", "collect", "采集岗位", ["web", "cli"], True),
     Capability("分析", "match_analyze", "单 JD 匹配分析", ["web", "cli"], False),
     Capability("分析", "market_report", "市场报告(md)", ["cli"], False),
     Capability("分析", "resume_optimize", "简历优化建议", ["web"], False),
+    # V2 Web 能力补齐（docs/50-solution/web-capability-completion.v1.0.md）
+    Capability("分析", "resume_studio", "多简历版本与通用/定向优化", ["web"], False),
+    Capability("分析", "profile_eval", "岗位画像与周期评估报告", ["web"], False),
     Capability("分析", "chat_suggestion", "沟通话术建议", ["web"], False),
     Capability("行动", "auto_apply", "自动/批量投递", ["web", "cli"], True),
+    Capability("行动", "apply_gate", "投递闸门(L2门槛/强制留痕)", ["web"], False),
     Capability("行动", "chat_auto_reply", "AI 自动回复+聊天监控", ["web", "cli"], True),
     Capability("数据", "shortlist", "候选池管理", ["web", "cli"], False),
     Capability("数据", "company_query", "公司/已投递查询", ["web"], False),
+    Capability("数据", "target_roles", "目标岗位与周期采集配置", ["web"], True),
     Capability("配置", "settings", "设置(CORS/Key/城市)", ["web"], False),
     Capability("系统", "system", "启停/心跳/重登", ["web", "cli"], True),
     Capability("独立", "interview", "面试刷题子服务", ["independent"], False),

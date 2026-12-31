@@ -135,7 +135,7 @@ $ lakejob status                                               # 看浏览器+�
 **架构与能力**：
 - [docs/30-spec/call-surface-architecture.v1.0.md](docs/30-spec/call-surface-architecture.v1.0.md) — Web / CLI 适配器拆分
 - [docs/30-spec/architecture-reorg.v1.0.md](docs/30-spec/architecture-reorg.v1.0.md) — P0~P5 决策与 ADR
-- [docs/30-spec/capability-matrix.v1.0.md](docs/30-spec/capability-matrix.v1.0.md) — 12 能力 × 22 命令矩阵（由注册表派生）
+- [docs/30-spec/capability-matrix.v1.0.md](docs/30-spec/capability-matrix.v1.0.md) — 16 能力 × 22 命令矩阵（由注册表派生）
 - [docs/30-spec/capability-inventory.v1.0.md](docs/30-spec/capability-inventory.v1.0.md) — 现有能力盘点
 
 ---

@@ -4,7 +4,7 @@
 >
 > P4 文档归树后，命令段不再手抄。权威清单：
 > - 运行时：`lakejob schema`
-> - 快照版：[docs/30-spec/capability-matrix.v1.0.md](docs/30-spec/capability-matrix.v1.0.md)（12 能力 × 22 命令矩阵）
+> - 快照版：[docs/30-spec/capability-matrix.v1.0.md](docs/30-spec/capability-matrix.v1.0.md)（16 能力 × 22 命令矩阵）
 
 ## Install
 

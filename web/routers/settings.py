@@ -44,6 +44,12 @@ class SettingsUpdate(BaseModel):
     filter_inactive_hr: Optional[str] = None  # 跳过不活跃HR开关
     dedup_company_by_default: Optional[str] = None  # 公司去重开关
     max_hr_inactive_days: Optional[str] = None  # HR不活跃天数阈值
+    # V2 匹配闸门与周期评估默认口径
+    apply_threshold: Optional[str] = None  # 全局投递门槛（默认 80）
+    eval_cycle_default: Optional[str] = None  # 默认评估周期（weekly/biweekly/monthly/quarterly/yearly）
+    collect_frequency_default: Optional[str] = None  # 默认采集频率（daily/weekly/biweekly/monthly）
+    collect_time_default: Optional[str] = None  # 默认采集时刻 HH:MM
+    force_apply_enabled: Optional[str] = None  # 强制投递开关（true/false）
 
 
 

@@ -10,6 +10,7 @@ supersedes:
 > 创建时间：2026-12-30
 > 更新时间：2026-12-30
 > 关联规范：`DOC-GOVERNANCE.md` 指向的项目适配层；通用细则按 `doc-governance` skill 的 `SKILL.md` 路由表读取。
+> 关联扩展：本 TRD 的画像聚合与一次调用角色匹配口径已纳入 [方案 — Web 端核心能力补齐](web-capability-completion.v1.0.md)（含 Web 端点、多简历与投递闸门），按该方案落地；原 CLI 版选项 A 不再单独实施。
 
 > ⚠️ **本文件为「未落地方案」**，仅供 review 与规划参考，**不反映当前已交付能力**。
 > 关联文档：[PRD-简历岗位画像匹配.md](../40-requirement/resume-profile-match-prd.v1.0.md)（产品需求与验收清单）

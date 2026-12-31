@@ -629,12 +629,16 @@ class BossAutomation(BossScraper):
         greeting: Optional[str] = None,
         dedup_company: bool = True,
         filter_inactive_hr: bool = True,
+        gate=None,
+        on_scanned=None,
     ) -> dict:
-        """翻 N 页扫描 + 投递. 返回 {pages_processed, total_scanned, total_applied, total_failed, total_skipped_company, total_skipped_inactive_hr}.
+        """翻 N 页扫描 + 投递. 返回 {pages_processed, total_scanned, total_applied, total_failed, total_skipped_company, total_skipped_inactive_hr, total_blocked}.
 
         - max_pages: 最多翻几页 (含当前页), 默认 5
         - dedup_company: 跳过已发公司
         - filter_inactive_hr: 跳过 HR 长时间不活跃
+        - gate(url, card) -> bool|tuple(bool, code, message): 投递前校验（服务端闸门由调用方注入），不通过计入 total_blocked 且不投递
+        - on_scanned(cards): 每页扫描后的回调（调用方用于把卡片入库，闸门才能按记录查分）
         """
         result = {
             "pages_processed": 0,
@@ -644,6 +648,7 @@ class BossAutomation(BossScraper):
             "total_skipped_company": 0,
             "total_skipped_inactive_hr": 0,
             "total_filtered_keyword": 0,
+            "total_blocked": 0,
         }
 
         for page_idx in range(max_pages):
@@ -656,7 +661,23 @@ class BossAutomation(BossScraper):
                 print(f"  ⚠️ 第 {page_idx+1} 页无岗位, 提前结束")
                 break
 
+            if on_scanned is not None:
+                try:
+                    on_scanned(cards)
+                except Exception as exc:
+                    print(f"  ⚠️ on_scanned 回调失败: {exc}")
+
             for j in cards:
+                if gate is not None:
+                    try:
+                        verdict = gate(j.get("url", ""), j)
+                    except Exception as exc:
+                        print(f"  ⚠️ 闸门校验异常: {exc}")
+                        verdict = False
+                    allowed = verdict[0] if isinstance(verdict, tuple) else bool(verdict)
+                    if not allowed:
+                        result["total_blocked"] += 1
+                        continue
                 r = self.apply_to_job(
                     j.get("url", ""),
                     greeting,

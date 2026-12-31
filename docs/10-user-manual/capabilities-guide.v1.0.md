@@ -15,13 +15,13 @@ supersedes:
 
 
 > 目标：一眼看清 lakejob 当前**到底能干嘛、怎么干**（CLI 命令 / Web 入口），以及哪些还**不完善 / 是已知边界**。
-> 权威源：[`core/capabilities.py`](../../core/capabilities.py)（12 能力 / 22 命令注册表）。命令细节见 [能力矩阵](../30-spec/capability-matrix.v1.0.md)；架构见 [调用面架构](../30-spec/call-surface-architecture.v1.0.md)。
+> 权威源：[`core/capabilities.py`](../../core/capabilities.py)（16 能力 / 22 命令注册表）。命令细节见 [能力矩阵](../30-spec/capability-matrix.v1.0.md)；架构见 [调用面架构](../30-spec/call-surface-architecture.v1.0.md)。
 >
 > **完善度图例**：✅ 完整可用 ｜ ⚠️ 部分可用（有前置条件或前端未完全对接）｜ 🔲 仅规划、零代码
 
 ---
 
-## 一、能力总览（12 能力）
+## 一、能力总览（16 能力）
 
 | 域 | 能力 | 完善度 | Web | CLI | 需浏览器 |
 |---|---|---|:---:|:---:|:---:|
@@ -30,11 +30,15 @@ supersedes:
 | 分析 | 市场热词报告 `market_report` | ✅(CLI) / ⚠️(Web 无入口) | — | ✅ | — |
 | 分析 | 简历-岗位画像匹配 `profile_match` | 🔲 规划(选项A) | — | 🔲(规划) | — |
 | 分析 | 简历优化建议 `resume_optimize` | ⚠️ | ✅(按钮) | — | — |
+| 分析 | 多简历版本与通用/定向优化 `resume_studio` | ✅ | ✅(简历管理) | — | — |
+| 分析 | 岗位画像与周期评估报告 `profile_eval` | ✅ | ✅(岗位画像/周期报告) | — | — |
 | 分析 | 沟通话术建议 `chat_suggestion` | ⚠️ | ✅(按钮) | — | — |
 | 行动 | 自动/批量投递 `auto_apply` | ✅ | ✅ | ✅ | ✅ |
+| 行动 | 投递闸门(L2门槛/强制留痕) `apply_gate` | ✅ | ✅(服务端拦截+弹窗) | — | — |
 | 行动 | AI 自动回复+聊天监控 `chat_auto_reply` | ✅ | ✅ | ✅ | ✅ |
 | 数据 | 候选池管理 `shortlist` | ✅ | ✅ | ✅ | — |
 | 数据 | 公司/已投递查询 `company_query` | ✅ | ✅ | — | — |
+| 数据 | 目标岗位与周期采集配置 `target_roles` | ✅ | ✅(目标岗位页) | — | ✅ |
 | 配置 | 设置 `settings` | ✅ | ✅ | — | — |
 | 系统 | 启停/心跳/重登 `system` | ✅ | ✅ | ✅ | — |
 | 独立 | 面试刷题子服务 `interview` | ⚠️ | — | — | — |

@@ -29,6 +29,8 @@ from urllib.parse import quote_plus, urlencode
 
 from playwright.sync_api import sync_playwright
 
+from core.jd_text import clean_jd_text, extract_jd_from_lines, finalize_keywords
+
 # Windows 编码修复（就地重配，避免替换 sys.stdout 破坏 pytest 等宿主的输出捕获）
 if hasattr(sys.stdout, "reconfigure"):
     try:
@@ -1013,64 +1015,120 @@ class BossScraper:
 
     # ── 详情页 ──
 
+    # 真实详情页（2026-12-31 实机核对）：
+    #   <div class="detail-content-header"><h3>职位描述</h3></div>
+    #   <ul class="job-keyword-list"><li>番剧</li>...</ul>
+    #   <div class="job-sec-text">岗位职责：...</div>
+    #   <div class="job-boss-info">
+    #     <h2 class="name">陈女士<i class="icon-vip"></i><span class="boss-active-time">刚刚活跃</span></h2>
+    #     <div class="boss-info-attr">公司名<em class="vdot">·</em>hr</div>
+    #   </div>
+    # 公司介绍区同样带 .job-sec-text（还有 fold-text），必须靠容器排除。
+    _HR_INFO_JS = """() => {
+        const clean = (s) => (s || '').replace(/\\s+/g, ' ').trim();
+        let hrName = '', hrTitle = '', hrActive = '';
+        const boss = document.querySelector('.job-boss-info');
+        if (boss) {
+            const nameEl = boss.querySelector('h2.name, .name');
+            if (nameEl) {
+                let t = '';
+                for (const n of nameEl.childNodes) {
+                    if (n.nodeType === 3) t += n.textContent;
+                }
+                if (!t.trim()) {
+                    const c = nameEl.cloneNode(true);
+                    c.querySelectorAll('span, i').forEach((e) => e.remove());
+                    t = c.textContent || '';
+                }
+                hrName = clean(t);
+            }
+            const actEl = boss.querySelector('.boss-active-time, [class*="active-time"]');
+            if (actEl) hrActive = clean(actEl.innerText);
+            const attrEl = boss.querySelector('.boss-info-attr');
+            if (attrEl) {
+                // 页面形态：公司名 · 头衔（圆点由 <em class="vdot"> 渲染）
+                const bits = clean(attrEl.innerText).split('·').map((x) => x.trim()).filter(Boolean);
+                if (bits.length >= 2) hrTitle = bits.slice(1).join('·');
+            }
+        }
+        // 兜底：旧版页面没有 .job-boss-info 时按行找（要求整行精确匹配，避免把正文含 HR 的行当标题）
+        if (!hrName) {
+            const lines = (document.body.innerText || '').split('\\n').map((l) => l.trim()).filter(Boolean);
+            const titles = ['HR', 'hr', '招聘者', '招聘经理', 'HRBP', '人事', '猎头'];
+            for (let i = 0; i < lines.length; i++) {
+                if (titles.indexOf(lines[i]) === -1) continue;
+                if (i > 0 && lines[i - 1].length <= 6) { hrName = lines[i - 1]; hrTitle = lines[i]; break; }
+            }
+        }
+        if (!hrActive) {
+            const act = document.querySelector('[class*="active-time"], [class*="boss-active"]');
+            if (act) hrActive = clean(act.innerText);
+        }
+        return {hrName, hrTitle, hrActive};
+    }"""
+
+    _JD_BLOCK_JS = """() => {
+        const txt = (el) => (el && el.innerText ? el.innerText.trim() : '');
+        const inCompany = (el) => !!(el.closest && el.closest('.job-detail-company, .company-info, .company-intro'));
+        const jdSelectors = [
+            '.job-detail-section .job-sec-text:not(.fold-text)',
+            '.detail-content .job-sec-text',
+            '.job-sec-text',
+            '.job-detail .text',
+            '[class*="job-detail"] [class*="sec-text"]',
+        ];
+        let jdText = '';
+        for (const sel of jdSelectors) {
+            for (const el of document.querySelectorAll(sel)) {
+                if (inCompany(el)) continue;
+                const t = txt(el);
+                if (t.length >= 50) { jdText = t; break; }
+            }
+            if (jdText) break;
+        }
+        // 技能标签区 = ul.job-keyword-list（.job-tags 是福利标签，不算技能，不能当关键词）
+        const tagSelectors = [
+            '.job-keyword-list li', '.job-keyword-list span', '.job-keyword-list a',
+            '[class*="keyword"] li', '[class*="keyword"] span',
+        ];
+        let tags = [];
+        for (const sel of tagSelectors) {
+            const items = [];
+            for (const el of document.querySelectorAll(sel)) {
+                if (el.closest && el.closest('.job-tags, .tag-all, .tag-container-new')) continue;
+                const t = txt(el);
+                if (t && t.length <= 24) items.push(t);
+            }
+            if (items.length) { tags = items.slice(0, 20); break; }
+        }
+        return {jdText, tags};
+    }"""
+
     def fetch_detail(self, url):
-        """访问详情页，提取岗位描述 + HR/招聘者信息 + 活跃度"""
-        result = {"description": "", "hr_name": "", "hr_title": "", "hr_active_label": "", "hr_active_days": -1}
+        """访问详情页，提取 JD 正文（jd_text）+ 技能标签（jd_keywords）+ HR/招聘者信息 + 活跃度。
+
+        description 仅作为 jd_text 的兼容别名保留（存库侧只把正文写 description，关键词另存 jd_keywords）。
+        """
+        result = {
+            "description": "",
+            "jd_text": "",
+            "jd_keywords": [],
+            "hr_name": "",
+            "hr_title": "",
+            "hr_active_label": "",
+            "hr_active_days": -1,
+        }
         try:
             self.page.goto(url, wait_until="load", timeout=45000)
             pause(2, 4)
 
-            # ── 提取招聘者信息 ──
+            # ── 提取招聘者信息（真实 DOM：.job-boss-info 区块优先，旧页面退回行扫描）──
             try:
-                hr_info = self.page.evaluate("""() => {
-                    const body = document.body.innerText || '';
-                    const lines = body.split('\\n').map(l => l.trim()).filter(Boolean);
-                    let hrName = '', hrTitle = '';
-                    for (let i = 0; i < lines.length; i++) {
-                        const l = lines[i];
-                        // BOSS直聘招聘者区域: 通常 "HR" "招聘者" "经理" 等标识
-                        if (l.includes('HR') || l.includes('招聘者') || l.includes('招聘经理') ||
-                            l.includes('人事') || l.includes('HRBP') || l.includes('猎头')) {
-                            // 上一行或当前行可能是名字
-                            if (i > 0 && lines[i-1].length <= 6 && !/\\d|省|市|区|路|号|招聘|公司|BOSS/.test(lines[i-1])) {
-                                hrName = lines[i-1];
-                            }
-                            hrTitle = l;
-                            break;
-                        }
-                    }
-                    // 也尝试用选择器找招聘者信息区域
-                    const bossSelectors = [
-                        '.boss-info-attr', '.boss-info', '.recruiter-info',
-                        '.boss-name', '.recruiter-name', '[class*="boss"]',
-                    ];
-                    for (const sel of bossSelectors) {
-                        const el = document.querySelector(sel);
-                        if (el && el.innerText.trim()) {
-                            const t = el.innerText.trim();
-                            if (t.length <= 15) {
-                                if (!hrName) hrName = t;
-                                break;
-                            }
-                        }
-                    }
-                    // CHANGES §4: 详情页抓 HR 活跃度
-                    let hrActive = '';
-                    const activeSel = document.querySelector('[class*="active-time"], [class*="boss-active"]');
-                    if (activeSel) {
-                        hrActive = (activeSel.innerText || '').trim();
-                    } else {
-                        for (const el of document.querySelectorAll('span, em, i')) {
-                            const t = (el.innerText || '').trim();
-                            if (/活跃/.test(t) && t.length <= 12) { hrActive = t; break; }
-                        }
-                    }
-                    return {hrName, hrTitle, hrActive};
-                }""")
+                hr_info = self.page.evaluate(self._HR_INFO_JS)
                 result["hr_name"] = (hr_info.get("hrName") or "").strip()
                 result["hr_title"] = (hr_info.get("hrTitle") or "").strip()
                 result["hr_active_label"] = (hr_info.get("hrActive") or "").strip()
-            except:
+            except Exception:
                 pass
 
             # 先取 body 文本行(活跃度兜底和岗位描述都要用)——必须在二次解析之前定义
@@ -1090,26 +1148,26 @@ class BossScraper:
                         result["hr_active_days"] = parsed["days"]
                         break
 
-            # ── 提取岗位描述 ──
-            skill_lines = []
-            capture = False
-            for l in lines:
-                if "职位描述" in l or "岗位职责" in l:
-                    capture = True
-                    continue
-                if capture:
-                    if any(
-                        stop in l
-                        for stop in [
-                            "公司介绍",
-                            "工商信息",
-                            "BOSS 安全提示",
-                            "竞争力分析",
-                        ]
-                    ):
-                        break
-                    skill_lines.append(l)
-            result["description"] = "\n".join(skill_lines) if skill_lines else ""
+            # ── 提取岗位描述（正文区块选择器优先，取不到退回全页行规则）──
+            jd_block, raw_tags = "", []
+            try:
+                jd_info = self.page.evaluate(self._JD_BLOCK_JS)
+                jd_block = (jd_info.get("jdText") or "").strip()
+                raw_tags = jd_info.get("tags") or []
+            except Exception:
+                jd_block, raw_tags = "", []
+            jd_text = clean_jd_text(jd_block) if jd_block else ""
+            if not jd_text:
+                jd_text = extract_jd_from_lines(lines)
+                if jd_text and raw_tags:
+                    # 行兜底会从「职位描述」整段起抄，把上方紧邻的技能标签行也带进正文，这里剔掉
+                    tagset = {str(t).strip().lower() for t in raw_tags if str(t).strip()}
+                    jd_text = "\n".join(
+                        ln for ln in jd_text.split("\n") if ln.strip().lower() not in tagset
+                    ).strip()
+            result["jd_text"] = jd_text
+            result["description"] = jd_text
+            result["jd_keywords"] = finalize_keywords(raw_tags, jd_text)
 
             # 如果 JS 没抓到招聘者信息，从文本中尝试解析
             if not result["hr_name"]:
@@ -1266,6 +1324,7 @@ def main():
             if detail["description"]:
                 j["description"] = detail["description"]
                 success += 1
+            j["jd_keywords"] = detail.get("jd_keywords") or []
             j["hr_name"] = detail.get("hr_name", "")
             j["hr_title"] = detail.get("hr_title", "")
             if detail["description"]:

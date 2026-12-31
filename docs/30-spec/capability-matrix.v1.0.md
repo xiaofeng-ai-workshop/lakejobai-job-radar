@@ -10,13 +10,13 @@ supersedes:
 
 > 状态：✅ 已生效
 > 创建时间：2026-09-11
-> 更新时间：2026-12-30
+> 更新时间：2026-12-31
 > 关联规范：`DOC-GOVERNANCE.md` 指向的项目适配层；通用细则按 `doc-governance` skill 的 `SKILL.md` 路由表读取。
 
 
 > **唯一真相源**：[`core/capabilities.py`](../../core/capabilities.py)  
-> **生成时间**：2026-09-11 11:38（D2 撤回：server/restart 恢复后重生成）  
-> **能力数**：12（含 12 active）  
+> **生成时间**：2026-12-31 10:20（V2 Web 能力补齐 4 条新增：resume_studio / profile_eval / apply_gate / target_roles）
+> **能力数**：16（含 16 active）  
 > **命令数**：22 active
 
 ---
@@ -29,11 +29,15 @@ supersedes:
 | 分析 | `match_analyze` | 单 JD 匹配分析 | ✅ | ✅ | — | active |
 | 分析 | `market_report` | 市场报告(md) | — | ✅ | — | active |
 | 分析 | `resume_optimize` | 简历优化建议 | ✅ | — | — | active |
+| 分析 | `resume_studio` | 多简历版本与通用/定向优化 | ✅ | — | — | active |
+| 分析 | `profile_eval` | 岗位画像与周期评估报告 | ✅ | — | — | active |
 | 分析 | `chat_suggestion` | 沟通话术建议 | ✅ | — | — | active |
 | 行动 | `auto_apply` | 自动/批量投递 | ✅ | ✅ | ✅ | active |
+| 行动 | `apply_gate` | 投递闸门(L2门槛/强制留痕) | ✅ | — | — | active |
 | 行动 | `chat_auto_reply` | AI 自动回复+聊天监控 | ✅ | ✅ | ✅ | active |
 | 数据 | `shortlist` | 候选池管理 | ✅ | ✅ | — | active |
 | 数据 | `company_query` | 公司/已投递查询 | ✅ | — | — | active |
+| 数据 | `target_roles` | 目标岗位与周期采集配置 | ✅ | — | ✅ | active |
 | 配置 | `settings` | 设置(CORS/Key/城市) | ✅ | — | — | active |
 | 系统 | `system` | 启停/心跳/重登 | ✅ | ✅ | ✅ | active |
 | 独立 | `interview` | 面试刷题子服务 | — | — | — | active |

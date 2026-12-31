@@ -16,7 +16,7 @@ supersedes:
 
 > 更新时间：2026-09-15 补充（原 2026-09-11）｜ 口径：以 `core/capabilities.py` 能力注册表（**唯一真相源**）＋ `cli/cli.py` 实测为准。
 >
-> **原则：文档 = 实现。** 本文所有能力 / 命令 / 参数均从注册表与代码派生，不再手搓；README / SKILL / 能力矩阵 / schema.json 全部由同一注册表对齐到 **12 能力 / 22 命令**。
+> **原则：文档 = 实现。** 本文所有能力 / 命令 / 参数均从注册表与代码派生，不再手搓；README / SKILL / 能力矩阵 / schema.json 全部由同一注册表对齐到 **16 能力 / 22 命令**。
 >
 > P0 前的旧盘点已降级为文末「附录 A：P0 前历史快照」，仅作回溯，不反映现状。
 
@@ -29,13 +29,13 @@ supersedes:
 - 原 `boss_app.py`（51 路由单文件）拆为 `web/`（main + deps + 6 域 router，49 路由）；
 - `match_report.py` / `boss_company.py` / `boss_geo.py` 删除或下移，`lakejob_cli/` → `cli/`；
 - 新增 `core/` 核心层与 `core/capabilities.py` **单一真相源**；
-- 当前 **12 能力 / 22 命令**，注册表 / 能力矩阵 / schema.json 三方一致；pytest **36 全过**。
+- 当前 **16 能力 / 22 命令**（V2 Web 能力补齐新增 4 条：`resume_studio` / `profile_eval` / `apply_gate` / `target_roles`），注册表 / 能力矩阵 / schema.json 三方一致；pytest 全过。
 
 **唯一未落地的规划**：岗位画像聚类 `cluster.py`（🔲，仅 `docs/50-solution/llm-analysis-upgrade.v1.0.md` 方案，零代码）。原 P0 前的 `smart-send` / `company-preview` 死链已于 P3 下架，现状无死链命令。
 
 ---
 
-## 二、能力总览（12 能力，按域）
+## 二、能力总览（16 能力，按域）
 
 | 域 | 能力 | key | 暴露面 | 需浏览器 |
 |---|---|---|---|---|
@@ -43,11 +43,15 @@ supersedes:
 | 分析 | 单 JD 匹配分析 | `match_analyze` | web, cli | — |
 | 分析 | 市场报告(md) | `market_report` | cli | — |
 | 分析 | 简历优化建议 | `resume_optimize` | web | — |
+| 分析 | 多简历版本与通用/定向优化 | `resume_studio` | web | — |
+| 分析 | 岗位画像与周期评估报告 | `profile_eval` | web | — |
 | 分析 | 沟通话术建议 | `chat_suggestion` | web | — |
 | 行动 | 自动/批量投递 | `auto_apply` | web, cli | ✅ |
+| 行动 | 投递闸门(L2门槛/强制留痕) | `apply_gate` | web | — |
 | 行动 | AI 自动回复 + 聊天监控 | `chat_auto_reply` | web, cli | ✅ |
 | 数据 | 候选池管理 | `shortlist` | web, cli | — |
 | 数据 | 公司/已投递查询 | `company_query` | web | — |
+| 数据 | 目标岗位与周期采集配置 | `target_roles` | web | ✅ |
 | 配置 | 设置(CORS/Key/城市) | `settings` | web | — |
 | 系统 | 启停/心跳/重登 | `system` | web, cli | ✅ |
 | 独立 | 面试刷题子服务 | `interview` | independent | — |
@@ -188,7 +192,7 @@ supersedes:
 | `SCRIPT.md` | 口播文案 |
 | `docs/_board.md` | 文档树分流入口 |
 | `docs/30-spec/architecture-reorg.v1.0.md` | 重组方案 + 决策记录 |
-| `docs/30-spec/capability-matrix.v1.0.md` | **由注册表实时派生**的 12 能力 × 22 命令矩阵 |
+| `docs/30-spec/capability-matrix.v1.0.md` | **由注册表实时派生**的 16 能力 × 22 命令矩阵 |
 | `docs/30-spec/call-surface-architecture.v1.0.md` | Web / CLI / 独立脚本 调用面 + P0-P5 落地对照 |
 | `docs/30-spec/0001~0003.md` | 浏览器单例 / 单一真相源 / 不设独立脚本适配器 |
 | `docs/10-user-manual/web-console.v1.0.md` | 场景一~三 + FAQ（参数已对齐 CLI） |

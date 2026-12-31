@@ -1200,6 +1200,40 @@ td a:hover{color:var(--accent)}
   box-shadow:0 0 0 3px var(--accent-soft);
 }
 .setting-row select{cursor:pointer}
+/* 简历管理：能力横幅 / 三步步骤条 / 字数提示 */
+.res-banner{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 12px;margin-bottom:12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:linear-gradient(90deg,var(--bg-2),var(--bg-1));}
+.res-banner-tag{font-family:var(--mono);font-size:11px;letter-spacing:.08em;color:var(--accent);}
+.res-banner-title{font-size:12px;color:var(--text-2);}
+.res-banner-badges{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;}
+.res-steps{display:flex;gap:8px;align-items:center;margin-bottom:12px;font-size:11.5px;flex-wrap:wrap;}
+.res-step{color:var(--text-3);padding:2px 9px;border-radius:999px;border:1px solid var(--border);}
+.res-step.active{color:var(--accent);border-color:var(--accent);background:var(--bg-2);}
+.res-step.done{color:var(--text-2);}
+.res-step-arrow{color:var(--text-3);}
+.res-count{font-size:10.5px;color:var(--text-3);text-align:right;font-family:var(--mono);margin-top:2px;}
+/* V2 页签内直接放置的输入框/下拉沿用设置页深色样式 */
+#tab-resumes textarea,#tab-targets textarea,#tab-profiles textarea,#tab-reports textarea,
+.analyze-modal-overlay.confirm-modal textarea,
+#tab-profiles select,#tab-reports select{
+  border:1px solid var(--border);
+  padding:7px 11px;
+  color:var(--text);
+  font-size:12px;
+  outline:none;
+  font-family:var(--mono);
+  border-radius:var(--radius-sm);
+  background:var(--bg-2);
+  transition:all .15s var(--ease);
+  resize:vertical;
+}
+#tab-profiles select,#tab-reports select{padding:7px 11px;font-size:12px;cursor:pointer;font-family:var(--font);}
+#tab-resumes textarea:focus,#tab-targets textarea:focus,#tab-profiles textarea:focus,#tab-reports textarea:focus,
+.analyze-modal-overlay.confirm-modal textarea:focus,
+#tab-profiles select:focus,#tab-reports select:focus{
+  border-color:var(--accent);
+  background:var(--bg);
+  box-shadow:0 0 0 3px var(--accent-soft);
+}
 
 /* ============ Pagination ============ */
 .pagination{
@@ -1582,6 +1616,10 @@ td a:hover{color:var(--accent)}
     <nav class="sidebar-nav" id="sideNav">
       <a class="active" data-tab="search"><span class="icon">🔍</span><span>岗位搜索</span></a>
       <a data-tab="applications"><span class="icon">📋</span><span>岗位列表</span></a>
+      <a data-tab="resumes"><span class="icon">📄</span><span>简历管理</span></a>
+      <a data-tab="targets"><span class="icon">🎯</span><span>目标岗位</span></a>
+      <a data-tab="profiles"><span class="icon">📊</span><span>岗位画像</span></a>
+      <a data-tab="reports"><span class="icon">🗞️</span><span>周期报告</span></a>
       <a data-tab="chat"><span class="icon">💬</span><span>聊天回复</span><span class="badge-count" id="navUnread" style="display:none;">0</span></a>
       <a data-tab="wechat"><span class="icon">📱</span><span>微信记录</span></a>
       <a data-tab="settings"><span class="icon">⚙️</span><span>设置</span></a>
@@ -1772,6 +1810,7 @@ td a:hover{color:var(--accent)}
           <span style="font-size:12px;color:var(--text-3);white-space:nowrap;font-weight:600;letter-spacing:.06em;text-transform:uppercase;">岗位名称搜索<br />英文逗号分隔</span>
           <input type="text" id="setSearchKeywords" placeholder="例如：AI Agent,大模型开发,产品经理" class="search-input">
           <button class="btn btn-primary" onclick="batchSearch(event)">一键搜索岗位🔍</button>
+          <button class="btn" onclick="openTargetFromSearch()" title="把当前关键词与城市保存为目标岗位，可配置定时采集与周期评估">💾 存为目标岗位</button>
         </div>
         <div class="search-row" style="background:var(--bg-1);flex-wrap:wrap;">
           <span style="font-size:12px;color:var(--text-3);white-space:nowrap;font-weight:600;letter-spacing:.06em;text-transform:uppercase;align-self:center;">岗位名称过滤<br />英文逗号分隔</span>
@@ -1791,7 +1830,7 @@ td a:hover{color:var(--accent)}
             <span class="toggle-track"><span class="toggle-thumb"></span></span>
             <span class="toggle-label">跳过 <input type="number" id="inactiveDays" value="7" min="1" max="60" class="toggle-num"> 天未活跃岗位</span>
           </label>
-          <button class="btn btn-success" onclick="batchApplyAll(1)">一键投递🗳️</button>
+          <button class="btn btn-success" id="btnBatchApply" onclick="batchApplyAll(1)">一键投递🗳️</button>
           <button class="btn btn-ghost btn-sm" onclick="batchApplyAll(5)" title="多页扫描+投递">翻5页 ▸</button>
         </div>
       </div>
@@ -1816,14 +1855,162 @@ td a:hover{color:var(--accent)}
           <button class="btn btn-sm" id="appFilterReplied" onclick="loadApplications('replied')">需回复</button>
           <button class="btn btn-sm" id="appFilterFiltered" onclick="loadApplications('filtered')">已过滤</button>
           <button class="btn btn-sm" id="appFilterShortlist" onclick="loadShortlists()">收藏</button>
+          <button class="btn btn-sm" onclick="fillJdAndScoreBatch(this)" title="给列表里缺 JD 的待投递岗位补抓 JD，再按绑定简历评估匹配分">补全JD并评估</button>
           <button class="btn btn-sm btn-success" onclick="batchApplyPending(event)" style="margin-left:auto;">一键投递</button>
           <button class="btn btn-sm btn-danger" onclick="confirmClearApplications()">清空列表</button>
         </div>
         <div id="applyProgress"></div>
         <div class="table-wrap">
-          <table><thead><tr><th>岗位</th><th>公司</th><th>薪资</th><th>城市</th><th>状态</th><th>操作</th></tr></thead><tbody id="appTableBody"><tr><td colspan="6" class="empty">暂无数据</td></tr></tbody></table>
+          <table><thead><tr><th>岗位</th><th>公司</th><th>薪资</th><th>城市</th><th>匹配分</th><th>绑定简历</th><th>状态</th><th>操作</th></tr></thead><tbody id="appTableBody"><tr><td colspan="8" class="empty">暂无数据</td></tr></tbody></table>
         </div>
         <div class="pagination" id="appPagination"></div>
+      </div>
+    </div>
+
+    <!-- Tab · 简历管理（V2 新增） -->
+    <div class="tab" id="tab-resumes">
+      <div class="section" style="padding:16px 18px;">
+        <div style="display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap;">
+          <button class="btn btn-sm filter-btn-active" id="resTabGeneral" onclick="switchResumeTab('general')">通用优化</button>
+          <button class="btn btn-sm" id="resTabTargeted" onclick="switchResumeTab('targeted')">定向优化</button>
+          <button class="btn btn-sm" id="resTabMine" onclick="switchResumeTab('mine')">我的简历</button>
+          <button class="btn btn-sm" style="margin-left:auto;" onclick="refreshResumes()">刷新</button>
+        </div>
+        <div id="resPaneGeneral">
+          <div class="res-banner"><span class="res-banner-tag">RESUME STUDIO · AI</span><span class="res-banner-title">让好经历，写成好简历</span><span class="res-banner-badges"><span class="badge badge-tag">逐句智能改写</span><span class="badge badge-tag">成果量化表达</span><span class="badge badge-tag">ATS 兼容优化</span><span class="badge badge-tag">评分报告</span></span></div>
+          <div class="res-steps" id="resStepsGeneral"><span class="res-step active" data-step="1">1 准备简历与岗位要求</span><span class="res-step-arrow">→</span><span class="res-step" data-step="2">2 补充个人经历</span><span class="res-step-arrow">→</span><span class="res-step" data-step="3">3 查看优化报告</span></div>
+          <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;">
+            <div>
+              <div class="setting-row" style="gap:8px;flex-wrap:wrap;">
+                <label>简历版本</label>
+                <select id="resGeneralSelect" style="flex:1;"></select>
+                <button class="btn btn-xs" onclick="resNewVersion('general')">新建</button>
+              </div>
+              <textarea id="resGeneralText" rows="12" placeholder="粘贴简历内容，或点击下方上传 PDF / DOCX / TXT 附件" style="width:100%;" oninput="resCount('general');resStep('general',2)"></textarea>
+              <div class="res-count" id="resGeneralCount">0 / 10000</div>
+              <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap;">
+                <input type="file" id="resGeneralFile" accept=".pdf,.docx,.txt" style="display:none;" onchange="resUpload(this,'general')">
+                <button class="btn btn-sm" onclick="document.getElementById('resGeneralFile').click()">上传简历附件</button>
+                <button class="btn btn-sm btn-primary" onclick="resOptimize('general')">AI 优化</button>
+                <span style="font-size:11px;color:var(--text-3);">支持 PDF / DOCX / TXT，单文件 ≤ 5MB</span>
+              </div>
+            </div>
+            <div id="resGeneralResult" class="section" style="margin:0;padding:14px;min-height:260px;">
+              <div class="empty"><div class="empty-icon">📝</div>好简历，从这里开始<br><span style="font-size:11px;color:var(--text-3);">准备简历与经历 → 补充量化成果 → 查看优化报告</span></div>
+            </div>
+          </div>
+        </div>
+        <div id="resPaneTargeted" style="display:none;">
+          <div class="res-banner"><span class="res-banner-tag">JOB MATCH · AI</span><span class="res-banner-title">每一份简历，都与目标更近一步</span><span class="res-banner-badges"><span class="badge badge-tag">岗位关键词匹配</span><span class="badge badge-tag">突出相关工作经历</span><span class="badge badge-tag">针对性内容优化</span><span class="badge badge-tag">简历匹配分析</span></span></div>
+          <div class="res-steps" id="resStepsTargeted"><span class="res-step active" data-step="1">1 准备简历与岗位要求</span><span class="res-step-arrow">→</span><span class="res-step" data-step="2">2 补充个人经历</span><span class="res-step-arrow">→</span><span class="res-step" data-step="3">3 查看优化报告</span></div>
+          <div style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px;">
+            <div>
+              <div class="setting-row" style="gap:8px;flex-wrap:wrap;">
+                <label>简历内容</label>
+                <select id="resTargetedSelect" style="flex:1;"></select>
+                <button class="btn btn-xs" onclick="resNewVersion('targeted')">新建</button>
+              </div>
+              <textarea id="resTargetedText" rows="10" placeholder="粘贴简历内容，或上传简历附件" style="width:100%;" oninput="resCount('targeted');resStep('targeted',2)"></textarea>
+              <div class="res-count" id="resTargetedCount">0 / 10000</div>
+              <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap;">
+                <input type="file" id="resTargetedFile" accept=".pdf,.docx,.txt" style="display:none;" onchange="resUpload(this,'targeted')">
+                <button class="btn btn-sm" onclick="document.getElementById('resTargetedFile').click()">点击上传简历附件</button>
+              </div>
+            </div>
+            <div>
+              <div class="setting-row" style="gap:8px;flex-wrap:wrap;">
+                <label>目标岗位</label>
+                <select id="resTargetSelect" style="flex:1;" onchange="resFillTargetJd()"></select>
+              </div>
+              <textarea id="resJdText" rows="10" placeholder="粘贴职位要求（JD），或上传 JD 附件；选择目标岗位会自动带入已采集 JD" style="width:100%;" oninput="resCount('jd')"></textarea>
+              <div class="res-count" id="resJdCount">0 / 10000</div>
+              <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap;">
+                <input type="file" id="resJdFile" accept=".pdf,.docx,.txt" style="display:none;" onchange="resUploadJd(this)">
+                <button class="btn btn-sm" onclick="document.getElementById('resJdFile').click()">上传职位描述附件</button>
+                <button class="btn btn-sm btn-primary" onclick="resOptimize('targeted')">AI 定向优化与匹配分析</button>
+              </div>
+            </div>
+          </div>
+          <div id="resTargetedResult" class="section" style="margin:14px 0 0;padding:14px;">
+            <div class="empty"><div class="empty-icon">🎯</div>选择简历与职位要求后点击「AI 定向优化与匹配分析」</div>
+          </div>
+        </div>
+        <div id="resPaneMine" style="display:none;">
+          <div class="stats-grid" style="margin-bottom:14px;">
+            <div class="stat-card"><div class="num" id="resStatOptimized">0</div><div class="lbl">已优化简历</div></div>
+            <div class="stat-card"><div class="num" id="resStatDelta">0</div><div class="lbl">平均评分提升</div></div>
+            <div class="stat-card"><div class="num" id="resStatAvg">0</div><div class="lbl">优化后平均分</div></div>
+            <div class="stat-card"><div class="num" id="resStatHigh">0%</div><div class="lbl" title="全库已评估岗位中达到对应门槛的占比">高匹配占比</div></div>
+          </div>
+          <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;flex-wrap:wrap;">
+            <input type="text" id="resMineSearch" placeholder="按文件名、公司或职位搜索" class="search-input" style="max-width:260px;" oninput="renderMineResumes()">
+            <button class="btn btn-sm filter-btn-active" id="resFilterAll" onclick="setResFilter('all')">全部</button>
+            <button class="btn btn-sm" id="resFilterOptimized" onclick="setResFilter('optimized')">优化简历</button>
+            <button class="btn btn-sm" id="resFilterOriginal" onclick="setResFilter('original')">原始简历</button>
+            <button class="btn btn-sm" id="resFilterNewest" onclick="setResFilter('newest')">最新创建</button>
+            <button class="btn btn-sm" id="resFilterBest" onclick="setResFilter('best')">评分最高</button>
+          </div>
+          <div class="table-wrap">
+            <table><thead><tr><th>名称</th><th>类型</th><th>来源</th><th>绑定目标</th><th>质量分</th><th title="该简历版本评估过的岗位里最高 L2 匹配分">匹配分</th><th>优化提升</th><th>更新时间</th><th>操作</th></tr></thead>
+            <tbody id="resTableBody"><tr><td colspan="9" class="empty">暂无简历</td></tr></tbody></table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tab · 目标岗位（V2 新增） -->
+    <div class="tab" id="tab-targets">
+      <div class="section" style="padding:16px 18px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px;flex-wrap:wrap;">
+          <h3 style="margin:0;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3);">目标岗位</h3>
+          <div>
+            <button class="btn btn-sm btn-primary" onclick="targetToggleForm(true)">新建目标</button>
+            <button class="btn btn-sm" onclick="loadTargets()">刷新</button>
+          </div>
+        </div>
+        <div style="font-size:11px;color:var(--text-3);margin-bottom:12px;">启用目标 = 授予该目标周期采集授权（停用即撤回）；忙时跳过、停机不补跑；采集后只打分入队，不自动投递。</div>
+        <div id="targetForm" class="section" style="display:none;margin:0 0 14px;padding:14px;">
+          <div id="targetFormTitle" style="font-size:12px;font-weight:600;margin-bottom:8px;">新建目标岗位</div>
+          <div class="setting-row"><label>关键词</label><input type="text" id="tgtKeyword" placeholder="例如：AI Agent,大模型开发"></div>
+          <div class="setting-row"><label>城市</label><input type="text" id="tgtCity" value="全国"></div>
+          <div class="setting-row"><label>绑定简历</label><select id="tgtResume" style="flex:1;"></select></div>
+          <div class="setting-row"><label>启用定时采集</label><select id="tgtCollectEnabled"><option value="false">停用（不授权采集）</option><option value="true">启用（授予周期采集授权）</option></select></div>
+          <div class="setting-row"><label>采集频率</label><select id="tgtCollectFreq"><option value="daily">每日</option><option value="weekly">每周</option><option value="biweekly">每两周</option><option value="monthly">每月</option></select></div>
+          <div class="setting-row"><label>采集时刻</label><input type="text" id="tgtCollectTime" value="09:00" placeholder="HH:MM"></div>
+          <div class="setting-row"><label>评估周期</label><select id="tgtEvalCycle"><option value="weekly">每周</option><option value="biweekly">每两周</option><option value="monthly">每月</option><option value="quarterly">每季度</option><option value="yearly">每年</option></select></div>
+          <div class="setting-row"><label>门槛覆盖(可空)</label><input type="number" id="tgtThreshold" min="0" max="100" placeholder="留空用全局门槛"></div>
+          <div class="setting-row"><label>单次采集上限</label><input type="number" id="tgtLimit" value="60" min="10" max="200"></div>
+          <div class="setting-row"><label>目标 JD(可空)</label><textarea id="tgtJdText" rows="3" placeholder="定向优化默认带入的职位要求" style="flex:1;"></textarea></div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn btn-sm btn-primary" onclick="saveTarget()">保存目标</button>
+            <button class="btn btn-sm" onclick="targetToggleForm(false)">取消</button>
+          </div>
+        </div>
+        <div id="targetList"><div class="empty"><div class="empty-icon">🎯</div>暂无目标岗位</div></div>
+      </div>
+    </div>
+
+    <!-- Tab · 岗位画像（V2 新增） -->
+    <div class="tab" id="tab-profiles">
+      <div class="section" style="padding:16px 18px;">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:12px;">
+          <select id="profileTargetSelect" onchange="loadProfiles()" style="min-width:220px;"></select>
+          <button class="btn btn-sm btn-primary" onclick="generateProfile()">生成画像快照</button>
+          <button class="btn btn-sm" onclick="loadProfiles()">刷新</button>
+        </div>
+        <div id="profileBody"><div class="empty"><div class="empty-icon">📊</div>请选择目标岗位并生成画像快照</div></div>
+      </div>
+    </div>
+
+    <!-- Tab · 周期报告（V2 新增） -->
+    <div class="tab" id="tab-reports">
+      <div class="section" style="padding:16px 18px;">
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap;">
+          <select id="reportTargetFilter" onchange="loadReports()" style="min-width:180px;"></select>
+          <button class="btn btn-sm" onclick="loadReports()">刷新</button>
+          <span style="font-size:11px;color:var(--text-3);">按目标评估周期生成快照后，这里汇总每次快照与上一次的差异</span>
+        </div>
+        <div id="reportsList"><div class="empty"><div class="empty-icon">🗞️</div>暂无周期报告</div></div>
       </div>
     </div>
 
@@ -1902,6 +2089,17 @@ td a:hover{color:var(--accent)}
           <div class="setting-row"><label>会话冷却(秒)<br />(10-600)</label><input type="number" id="setConversationCooldown" value="60" min="10" max="600"></div>
           <div class="setting-row"><label>回复系统提示词<br />⚠️谨慎修改</label><div class="setting-textarea-wrap"><textarea id="setReplyRules" rows="10" readonly placeholder="修改后点击保存设置即可生效"></textarea><button type="button" class="prompt-edit-btn" onclick="togglePromptEdit(this,'setReplyRules')">修改</button></div></div>
         </div>
+      </div>
+
+      <div class="section"><h3>投递策略与周期评估</h3>
+        <div class="setting-row"><label>投递门槛(分)</label><input type="number" id="setApplyThreshold" value="80" min="0" max="100"></div>
+        <div class="setting-row"><label>默认采集频率</label><select id="setCollectFreqDefault"><option value="daily">每日</option><option value="weekly">每周</option><option value="biweekly">每两周</option><option value="monthly">每月</option></select></div>
+        <div class="setting-row"><label>默认采集时刻</label><input type="text" id="setCollectTimeDefault" value="09:00" placeholder="HH:MM"></div>
+        <div class="setting-row"><label>默认评估周期</label><select id="setEvalCycleDefault"><option value="weekly">每周</option><option value="biweekly">每两周</option><option value="monthly">每月</option><option value="quarterly">每季度</option><option value="yearly">每年</option></select></div>
+        <div class="setting-row"><label>强制投递开关</label><select id="setForceApply"><option value="true">开启</option><option value="false">关闭</option></select></div>
+        <div class="setting-row"><label>简历附件</label><span style="font-size:11px;color:var(--text-3);font-family:var(--mono);">保存于 .boss_profile/resumes/（本地目录，仅存路径与解析文本）</span></div>
+        <div class="setting-row"><label>强制投递留痕</label><span style="font-size:11px;color:var(--text-3);">强制投递行在岗位列表带「强制投递」标记，悬停可看原因</span><button class="btn btn-xs" style="margin-left:8px;" onclick="goForcedRecords()">查看留痕</button></div>
+        <div style="font-size:11px;color:var(--text-3);margin-top:4px;">低于门槛的岗位会被服务端拦截；强制投递必须填写原因并留痕。</div>
       </div>
 
       <div class="section"><h3>系统</h3>
@@ -2093,8 +2291,12 @@ function switchTab(tab){
     if(on){t.style.animation='none';t.offsetHeight;t.style.animation='';t.classList.add('active');}
     else{t.classList.remove('active');}
   });
-  document.getElementById('pageTitle').textContent={search:'岗位搜索',applications:'岗位列表',chat:'聊天回复',wechat:'微信记录',settings:'设置',capabilities:'能力对比'}[tab]||'';
+  document.getElementById('pageTitle').textContent={search:'岗位搜索',applications:'岗位列表',resumes:'简历管理',targets:'目标岗位',profiles:'岗位画像',reports:'周期报告',chat:'聊天回复',wechat:'微信记录',settings:'设置',capabilities:'能力对比'}[tab]||'';
   if(tab==='applications'){loadApplications();refreshStatus();}
+  if(tab==='resumes')refreshResumes();
+  if(tab==='targets')loadTargets();
+  if(tab==='profiles')initProfilesTab();
+  if(tab==='reports')loadReports();
   if(tab==='chat')loadConversations();
   if(tab==='wechat'){loadWechatExchanges();startWechatAutoRefresh();}else{stopWechatAutoRefresh();}
   if(tab==='capabilities')loadCapabilities();
@@ -2103,6 +2305,7 @@ document.querySelectorAll('#sideNav a').forEach(a=>a.addEventListener('click',()
 
 document.addEventListener('click',e=>{
   let b=e.target.closest('[data-action="apply"]');if(b){applyOne(b.dataset.url,b);return;}
+  b=e.target.closest('[data-action="score"]');if(b){scoreJobOne(b.dataset.url,b);return;}
   b=e.target.closest('[data-action="skip"]');if(b)skipJob(b.dataset.id);
 });
 connectWS();loadSettings();refreshStatus();tickClock();
@@ -2349,7 +2552,19 @@ function renderJobs(jobs){
     let hasUrl=!!j.job_url,s=j.status||(hasUrl?'pending':'missing_url'),titleText=j.job_title||j.title||'未知';
     let title=hasUrl?'<a href="'+attr(j.job_url)+'" target="_blank" rel="noopener">'+esc(titleText)+'</a>':esc(titleText);
     let acts='';
-    if((s==='pending'||s==='failed')&&hasUrl)acts+='<button class="btn btn-xs btn-primary" data-action="apply" data-url="'+attr(j.job_url)+'">投递</button> ';
+    if((s==='pending'||s==='failed')&&hasUrl){
+      if(j.match_score===null||j.match_score===undefined){
+        acts+='<button class="btn btn-xs" data-action="score" data-url="'+attr(j.job_url)+'">评估匹配分</button> ';
+      }
+      acts+='<button class="btn btn-xs btn-primary" data-action="apply" data-url="'+attr(j.job_url)+'">投递</button> ';
+      if(j.match_score!==null&&j.match_score!==undefined&&j.match_score<jobThreshold()){
+        acts+='<button class="btn btn-xs" onclick="openTargetedForJob(\''+attr(j.job_url)+'\',\''+attr(titleText)+'\',\''+attr(j.company||'')+'\')">定向优化</button> ';
+        if(forceApplyOn())acts+='<button class="btn btn-xs btn-danger" onclick="forceApply(\''+attr(j.job_url)+'\',this)">强制投递</button> ';
+      }
+    }
+    if(j.match_breakdown&&j.match_breakdown.dimensions&&j.match_breakdown.dimensions.length){
+      acts+='<button class="btn btn-xs btn-ghost" onclick="toggleMatchDetail('+idx+')">匹配明细</button> ';
+    }
     acts+='<button class="btn btn-xs btn-ghost" onclick="analyzeJob(\''+attr(j.job_url)+'\',\''+attr(titleText)+'\',\''+attr(j.company||'')+'\',\''+attr((j.description||'').slice(0,500))+'\',\''+attr(j.company_id||'')+'\','+(j.company_already_applied?'true':'false')+')">分析</button> ';
     acts+='<button class="btn btn-xs btn-ghost" onclick="toggleShortlist(\''+attr(j.job_url)+'\',\''+attr(titleText)+'\',\''+attr(j.company||'')+'\',\''+attr(j.salary||'')+'\',\''+attr(j.city||'')+'\',this)">收藏</button>';
 
@@ -2375,9 +2590,12 @@ function renderJobs(jobs){
       +companyTag
       +cityTag
       +'<span class="badge '+sb[s]+'">'+sl[s]+'</span>'
+      +jobMatchTagHtml(j)
       +hrActiveTag
       +dupTag
+      +(j.force_applied?'<span class="badge badge-filtered" title="'+esc(j.force_reason||'')+'">强制投递</span>':'')
       +'</div>'
+      +matchDetailHtml(j,idx)
       +'<div class="job-card-foot">'
       +'<div class="left"></div>'
       +'<div class="right">'+acts+'</div>'
@@ -2392,6 +2610,14 @@ function renderJobs(jobs){
   let fa=document.getElementById('funnelApplied');if(fa)animateNumber(fa,sessionSearchApplied);
   const metaEl=document.getElementById('metaJobs');
   if(metaEl)metaEl.textContent=pendingCount+' 待投递';
+  updateBatchBtnLabel(jobs);
+  // 搜索页渲染时简历名称缓存可能还没加载（loadApplications 会先 ensureResumeCache），
+  // 命中未知 resume_id 时补拉一次并重绘，避免卡片一直显示 #id。
+  const unknownResume=(jobs||[]).some(j=>j.resume_id&&!window._resumeNames[String(j.resume_id)]);
+  if(unknownResume&&!window._resumeNamesLoaded&&!window._resumeNamesLoading){
+    window._resumeNamesLoading=true;
+    ensureResumeCache().then(()=>{window._resumeNamesLoading=false;renderJobs(jobs);}).catch(()=>{window._resumeNamesLoading=false;});
+  }
 }
 
 function applyOne(url,btn){
@@ -2402,8 +2628,13 @@ function applyOne(url,btn){
       if(currentSearchJobs.length){currentSearchJobs=currentSearchJobs.map(j=>j.job_url===url?{...j,status:'applied',id:d.application_id||j.id}:j);renderJobs(currentSearchJobs);}else loadJobs();
       refreshStatus();if(activeTab==='applications')loadApplications();
       toast('投递成功','success');
+    }else if(d.detail&&typeof d.detail==='object'){
+      // 服务端投递闸门拦截（未评估 / 低于门槛 / 强制投递被拒）
+      toast(d.detail.message||'已拦截','warning',3200);
+      if(btn){btn.disabled=false;btn.textContent='投递';}
+      if(d.detail.code==='below_threshold'){showGateModal(url,d.detail);}
     }else{
-      toast(d.message||'失败','error');
+      toast((typeof d.detail==='string'?d.detail:d.message)||'失败','error');
       if(btn){btn.disabled=false;btn.textContent='投递';}
     }
   }).catch(()=>{toast('网络错误','error');if(btn){btn.disabled=false;btn.textContent='投递';}});
@@ -2471,15 +2702,15 @@ function _setAppFilterActive(filterId){
 }
 function loadApplications(status){appCurrentStatus=status||'';appCurrentPage=1;
   _setAppFilterActive(status==='pending'?'appFilterPending':status==='applied'?'appFilterApplied':status==='replied'?'appFilterReplied':status==='filtered'?'appFilterFiltered':'appFilterAll');
-  fetch('/api/jobs?limit=2000'+(status?'&status='+status:'')).then(r=>r.json()).then(d=>{appAllJobs=d.jobs||[];renderAppPage();});}
+  ensureResumeCache().then(()=>fetch('/api/jobs?limit=2000'+(status?'&status='+status:'')).then(r=>r.json()).then(d=>{appAllJobs=d.jobs||[];renderAppPage();}));}
 function renderAppPage(){
   let tbody=document.getElementById('appTableBody'),total=appAllJobs.length,totalPages=Math.max(1,Math.ceil(total/APP_PAGE_SIZE)),start=(appCurrentPage-1)*APP_PAGE_SIZE;
   appTotalPages=totalPages;
   if(appCurrentPage>totalPages)appCurrentPage=totalPages;
   let page=appAllJobs.slice(start,start+APP_PAGE_SIZE);
-  if(!total){tbody.innerHTML='<tr><td colspan="6" class="empty">暂无记录</td></tr>';document.getElementById('appPagination').innerHTML='';return;}
+  if(!total){tbody.innerHTML='<tr><td colspan="8" class="empty">暂无记录</td></tr>';document.getElementById('appPagination').innerHTML='';return;}
   let sl={pending:'待投递',applied:'已投递',replied:'需要回复',skipped:'已跳过',failed:'失败',filtered:'已过滤'},sb={pending:'badge-pending',applied:'badge-applied',replied:'badge-replied',skipped:'badge-skipped',failed:'badge-failed',filtered:'badge-filtered'};
-  tbody.innerHTML=page.map(j=>{let s=j.status||'pending';return'<tr><td><a href="'+attr(j.job_url)+'" target="_blank">'+esc(j.job_title||j.title||'未知')+'</a></td><td>'+esc(j.company||'')+'</td><td>'+esc(j.salary||'')+'</td><td>'+esc(j.city||'')+'</td><td><span class="badge '+sb[s]+'">'+sl[s]+'</span></td><td>'+(j.job_url?'<button class="btn btn-sm btn-primary" onclick="applyOne(\''+attr(j.job_url)+'\',this)">投递</button>':'')+'</td></tr>';}).join('');
+  tbody.innerHTML=page.map(j=>{let s=j.status||'pending';return'<tr><td><a href="'+attr(j.job_url)+'" target="_blank">'+esc(j.job_title||j.title||'未知')+'</a></td><td>'+esc(j.company||'')+'</td><td>'+esc(j.salary||'')+'</td><td>'+esc(j.city||'')+'</td><td>'+appMatchCell(j)+'</td><td>'+esc(resumeNameOf(j.resume_id))+'</td><td><span class="badge '+sb[s]+'">'+sl[s]+'</span>'+(j.force_applied?' <span class="badge badge-filtered" title="'+esc(j.force_reason||'')+'">强制投递</span>':'')+'</td><td>'+(j.job_url?'<button class="btn btn-sm" onclick="scoreJobOne(\''+attr(j.job_url)+'\',this)">'+(j.match_score===null||j.match_score===undefined?'评估':'复评')+'</button> <button class="btn btn-sm btn-primary" onclick="applyOne(\''+attr(j.job_url)+'\',this)">投递</button>':'')+'</td></tr>';}).join('');
   document.getElementById('appPagination').innerHTML='<button '+(appCurrentPage<=1?'disabled':'')+' onclick="appCurrentPage=1;renderAppPage()">«</button><button '+(appCurrentPage<=1?'disabled':'')+' onclick="appCurrentPage--;renderAppPage()">‹</button><span>'+(start+1)+'-'+Math.min(start+APP_PAGE_SIZE,total)+' / '+total+'</span><button '+(appCurrentPage>=totalPages?'disabled':'')+' onclick="appCurrentPage++;renderAppPage()">›</button><button '+(appCurrentPage>=totalPages?'disabled':'')+' onclick="appCurrentPage=appTotalPages;renderAppPage()">»</button>';
 }
 
@@ -2487,8 +2718,8 @@ function loadShortlists(){
   _setAppFilterActive('appFilterShortlist');
   fetch('/api/shortlists').then(r=>r.json()).then(d=>{
     let tbody=document.getElementById('appTableBody'),sl=d.shortlists||[];
-    if(!sl.length){tbody.innerHTML='<tr><td colspan="6" class="empty">暂无收藏</td></tr>';return;}
-    tbody.innerHTML=sl.map(s=>'<tr><td><a href="'+attr(s.job_url)+'" target="_blank">'+esc(s.job_title)+'</a></td><td>'+esc(s.company||'')+'</td><td>'+esc(s.salary||'')+'</td><td>'+esc(s.city||'')+'</td><td><span class="badge badge-applied">收藏</span></td><td><button class="btn btn-sm" onclick="removeShortlist('+s.id+',this)">取消</button> <button class="btn btn-sm btn-primary" onclick="applyOne(\''+attr(s.job_url)+'\',this)">投递</button></td></tr>').join('');
+    if(!sl.length){tbody.innerHTML='<tr><td colspan="8" class="empty">暂无收藏</td></tr>';return;}
+    tbody.innerHTML=sl.map(s=>'<tr><td><a href="'+attr(s.job_url)+'" target="_blank">'+esc(s.job_title)+'</a></td><td>'+esc(s.company||'')+'</td><td>'+esc(s.salary||'')+'</td><td>'+esc(s.city||'')+'</td><td>—</td><td>—</td><td><span class="badge badge-applied">收藏</span></td><td><button class="btn btn-sm" onclick="removeShortlist('+s.id+',this)">取消</button> <button class="btn btn-sm btn-primary" onclick="applyOne(\''+attr(s.job_url)+'\',this)">投递</button></td></tr>').join('');
   });
 }
 function removeShortlist(id,btn){fetch('/api/shortlists/'+id,{method:'DELETE'}).then(()=>{loadShortlists();toast('已取消收藏','info',1500);});}
@@ -2811,7 +3042,7 @@ function batchApplyAll(maxPages){
       el.innerHTML='<div class="status-banner"><div class="spinner"></div> 翻页扫描投递中（最多 '+maxPages+' 页）...</div>';
       fetch('/api/jobs/scan-and-apply',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({max_pages:maxPages,dedup_company:dedup,filter_inactive_hr:filterInactive})}).then(r=>r.json()).then(d=>{
         if(d.detail){el.innerHTML='<div class="status-banner" style="margin-top:8px;">'+esc(d.detail)+'</div>';toast(d.detail,'error');return;}
-        el.innerHTML='<div class="status-banner success" style="margin-top:8px;">翻 '+d.pages_processed+' 页: 扫描 '+d.total_scanned+' / 投递 '+d.total_applied+' / 跳过公司 '+d.total_skipped_company+' / 跳过HR不活跃 '+d.total_skipped_inactive_hr+' / 失败 '+d.total_failed+'</div>';
+        el.innerHTML='<div class="status-banner success" style="margin-top:8px;">翻 '+d.pages_processed+' 页: 扫描 '+d.total_scanned+' / 投递 '+d.total_applied+' / 闸门拦截 '+(d.total_blocked||0)+' / 跳过公司 '+d.total_skipped_company+' / 跳过HR不活跃 '+d.total_skipped_inactive_hr+' / 失败 '+d.total_failed+'</div>';
         loadJobs();refreshStatus();
         toast('翻页投递完成: '+d.total_applied+' 成功','success');
       }).catch(e=>{el.innerHTML='<div class="status-banner" style="margin-top:8px;">失败: '+esc(e.message)+'</div>';toast('失败: '+e.message,'error');});
@@ -2835,10 +3066,27 @@ async function batchApplyPending(e){
   el.innerHTML='';
 }
 function doBatchApply(urls,elId){
-  let done=0,ok=0,total=urls.length,cancelled=false,el=document.getElementById(elId);
-  function up(){if(cancelled)return;let p=Math.round(done/total*100);el.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><div style="font-size:13px;font-weight:500;">进度 <span style="color:var(--accent);font-family:var(--mono);">'+done+'</span> / '+total+' <span style="color:var(--text-3);font-weight:400;">('+ok+' 成功)</span></div><button class="btn btn-xs btn-danger" onclick="cancelBatch()">取消</button></div><div class="batch-progress"><div class="batch-progress-bar" style="width:'+p+'%"></div></div><div style="font-size:10.5px;color:var(--text-3);margin-top:6px;text-align:right;font-family:var(--mono);">'+p+'%</div>';}
+  let done=0,ok=0,blocked=0,total=urls.length,cancelled=false,el=document.getElementById(elId);
+  function up(){if(cancelled)return;let p=Math.round(done/total*100);el.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;"><div style="font-size:13px;font-weight:500;">进度 <span style="color:var(--accent);font-family:var(--mono);">'+done+'</span> / '+total+' <span style="color:var(--text-3);font-weight:400;">('+ok+' 成功'+(blocked?'，'+blocked+' 被闸门拦截':'')+')</span></div><button class="btn btn-xs btn-danger" onclick="cancelBatch()">取消</button></div><div class="batch-progress"><div class="batch-progress-bar" style="width:'+p+'%"></div></div><div style="font-size:10.5px;color:var(--text-3);margin-top:6px;text-align:right;font-family:var(--mono);">'+p+'%</div>';}
   window.cancelBatch=function(){cancelled=true;el.innerHTML='<div class="status-banner" style="margin-top:8px;">已取消: '+done+'/'+total+' ('+ok+' 成功)</div>';loadJobs();refreshStatus();if(elId==='applyProgress')loadApplications();toast('已取消批量投递','info');};
-  async function next(i){if(cancelled||i>=total){if(!cancelled){el.innerHTML='<div class="status-banner success" style="margin-top:8px;">完成: '+ok+'/'+total+' 成功</div>';toast('批量完成: '+ok+'/'+total,'success');}loadJobs();refreshStatus();if(elId==='applyProgress')loadApplications();return;}up();try{let r=await fetch('/api/jobs/apply',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({job_url:urls[i]})}),d=await r.json();if(d.success)ok++;}catch(ex){}done++;next(i+1);}
+  async function next(i){
+    if(cancelled||i>=total){
+      if(!cancelled){
+        let msg='完成: '+ok+' 成功 / '+blocked+' 被拦截 / 共 '+total;
+        el.innerHTML='<div class="status-banner success" style="margin-top:8px;">'+esc(msg)+'</div>';
+        toast(blocked?('批量完成: '+ok+' 成功，'+blocked+' 条未达门槛被拦截'):('批量完成: '+ok+'/'+total),blocked?'warning':'success');
+      }
+      loadJobs();refreshStatus();if(elId==='applyProgress')loadApplications();
+      return;
+    }
+    up();
+    try{
+      let r=await fetch('/api/jobs/apply',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({job_url:urls[i]})}),d=await r.json();
+      if(d.success)ok++;
+      else if(d.detail&&typeof d.detail==='object')blocked++;
+    }catch(ex){}
+    done++;next(i+1);
+  }
   next(0);
 }
 function batchSearch(e){
@@ -3013,6 +3261,13 @@ function loadSettings(){
     setVal('setGreetingMode',s.greeting_mode||'template');
     setVal('setStyle',s.ai_reply_style||'professional');
     setVal('setDailyLimit',s.daily_apply_limit||'15');
+    setVal('setApplyThreshold',s.apply_threshold||'80');
+    setVal('setCollectFreqDefault',s.collect_frequency_default||'daily');
+    setVal('setCollectTimeDefault',s.collect_time_default||'09:00');
+    setVal('setEvalCycleDefault',s.eval_cycle_default||'weekly');
+    setVal('setForceApply',s.force_apply_enabled||'true');
+    window._applyThreshold=parseInt(s.apply_threshold||'80',10)||80;
+    window._forceApplyEnabled=(s.force_apply_enabled||'true')!=='false';
     setVal('setMinDelay',s.min_reply_delay_sec||'30');
     setVal('setMaxDelay',s.max_reply_delay_sec||'120');
     setVal('setLocation',s.user_location||'');
@@ -3096,6 +3351,11 @@ function saveSettings(){
     data.filter_inactive_hr=document.getElementById('chkFilterInactiveHr')?.checked?'true':'false';
     data.dedup_company_by_default=document.getElementById('chkDedupCompany')?.checked?'true':'false';
     data.max_hr_inactive_days=valOr('inactiveDays','7');
+    data.apply_threshold=valOr('setApplyThreshold','80');
+    data.collect_frequency_default=valOr('setCollectFreqDefault','daily');
+    data.collect_time_default=valOr('setCollectTimeDefault','09:00');
+    data.eval_cycle_default=valOr('setEvalCycleDefault','weekly');
+    data.force_apply_enabled=valOr('setForceApply','true');
     delete data.ai_api_key;
     delete data.ai_key_configured;
     let key=document.getElementById('setAIApiKey')?.value||'';
@@ -3110,6 +3370,8 @@ function saveSettings(){
       setTimeout(()=>{btn.textContent=orig;btn.disabled=false;},1500);
     }
     if(key){document.getElementById('aiKeyStatus').innerHTML='<span style="color:var(--green);">已配置</span>';document.getElementById('setAIApiKey').placeholder='已配置';document.getElementById('setAIApiKey').value='';}
+    window._applyThreshold=parseInt(data.apply_threshold,10)||80;
+    window._forceApplyEnabled=(data.force_apply_enabled||'true')!=='false';
     refreshStatus();
   }).catch(err=>{
     console.error('saveSettings failed',err);
@@ -3127,6 +3389,1159 @@ function onPlatformChange(){
   if(cfg.models.length){cfg.models.forEach(m=>dl.innerHTML+='<option value="'+m.v+'">'+m.t+'</option>');input.value=cfg.models[0].v;input.placeholder='选择或输入模型名';}
   else{input.value='';input.placeholder='输入模型名...';}
 }
+
+/* ================= V2 · 简历管理 / 目标岗位 / 岗位画像 / 周期报告 / 投递闸门 ================= */
+window._resumesCache=[];
+window._targetsCache=[];
+window._resumeNames={};
+window._resumeNamesLoaded=false;
+window._reports=[];
+window._editingTargetId=null;
+window._targetedJobUrl='';
+window._targetedJobTitle='';
+window._targetedJobCompany='';
+window._targetedPrefill=null;
+window._lastOptimize=null;
+window._pendingReportTarget=null;
+window._pendingProfileTarget=null;
+
+const COLLECT_FREQ_LABELS={daily:'每日',weekly:'每周',biweekly:'每两周',monthly:'每月'};
+const EVAL_CYCLE_LABELS={weekly:'每周',biweekly:'每两周',monthly:'每月',quarterly:'每季度',yearly:'每年'};
+
+/* ── 统一请求封装：非 2xx 时把服务端 detail（字符串或结构化对象）转成 Error ── */
+function _v2Fetch(url,opts){
+  return fetch(url,opts).then(function(r){
+    return r.json().catch(function(){return null;}).then(function(d){
+      if(!r.ok){
+        const detail=d&&d.detail;
+        const msg=(detail&&typeof detail==='object')?(detail.message||JSON.stringify(detail)):((typeof detail==='string'&&detail)||('请求失败（'+r.status+'）'));
+        const err=new Error(msg);err.status=r.status;err.detail=detail;throw err;
+      }
+      return d;
+    });
+  });
+}
+
+/* ── 投递门槛与强制投递开关（读设置页缓存，服务端为准） ── */
+function jobThreshold(){return parseInt(window._applyThreshold||'80',10)||80;}
+function forceApplyOn(){return window._forceApplyEnabled!==false;}
+function thresholdForJob(j){
+  if(j&&j.target_role_id){
+    const t=(window._targetsCache||[]).find(function(x){return String(x.id)===String(j.target_role_id);});
+    if(t&&t.effective_threshold!==undefined&&t.effective_threshold!==null)return parseInt(t.effective_threshold,10);
+  }
+  return jobThreshold();
+}
+
+/* ── 简历名称缓存 ── */
+function _resumeById(id){return (window._resumesCache||[]).find(function(r){return String(r.id)===String(id);});}
+function resumeNameOf(id){if(!id)return '—';return window._resumeNames[String(id)]||('#'+id);}
+function ensureResumeCache(){
+  if(window._resumeNamesLoaded&&window._resumesCache&&window._resumesCache.length)return Promise.resolve(window._resumesCache);
+  return _v2Fetch('/api/resumes').then(function(d){
+    const list=d.resumes||[];
+    window._resumesCache=list;
+    window._resumeNames={};
+    list.forEach(function(r){window._resumeNames[String(r.id)]=r.name;});
+    window._resumeNamesLoaded=true;
+    return list;
+  }).catch(function(){return window._resumesCache||[];});
+}
+
+/* ── 匹配分徽章与四维明细（搜索页 / 岗位列表共用） ── */
+function matchScoreBadge(score,threshold){
+  const ok=Number(score)>=Number(threshold);
+  const color=ok?'var(--green)':'var(--orange)';
+  const bg=ok?'var(--green-soft)':'var(--orange-soft)';
+  return '<span class="badge" style="background:'+bg+';color:'+color+';border-color:'+color+'55;" title="投递门槛 '+esc(String(threshold))+' 分">匹配 '+esc(String(score))+' · '+(ok?'达标':'待优化')+'</span>';
+}
+function jobMatchTagHtml(j){
+  const score=j.match_score,t=thresholdForJob(j);
+  let html='';
+  if(score===null||score===undefined){
+    html+='<span class="badge badge-skipped" title="尚未评估匹配分，投递前需先评估">未评估</span>';
+  }else{
+    html+=matchScoreBadge(score,t);
+  }
+  if(j.resume_id){html+='<span class="badge badge-tag" title="按该简历评估匹配分">📄 '+esc(String(resumeNameOf(j.resume_id)))+'</span>';}
+  if(j.collected_at){html+='<span class="badge badge-tag" title="定时采集时间 '+esc(String(j.collected_at))+'">⏱ 定时采集</span>';}
+  return html;
+}
+function matchDetailHtml(j,idx){
+  const bd=j.match_breakdown;
+  if(!bd||!bd.dimensions||!bd.dimensions.length)return '';
+  const rows=bd.dimensions.map(function(d){
+    const s=Math.max(0,Math.min(100,Number(d.score)||0));
+    const hit=(d.hit||[]).slice(0,5).map(function(x){return '<span style="color:var(--green);">✓ '+esc(String(x))+'</span>';}).join(' ');
+    const gap=(d.gap||[]).slice(0,5).map(function(x){return '<span style="color:var(--orange);">✗ '+esc(String(x))+'</span>';}).join(' ');
+    return '<div style="padding:6px 0;border-bottom:1px solid var(--border);">'
+      +'<div style="display:flex;justify-content:space-between;font-size:11.5px;"><span>'+esc(String(d.label||''))+' <span style="color:var(--text-3);">权重 '+Math.round((Number(d.weight)||0)*100)+'%</span></span><b style="font-family:var(--mono);">'+esc(String(d.score))+'</b></div>'
+      +'<div style="height:4px;background:var(--bg-3);border-radius:2px;margin:4px 0;overflow:hidden;"><div style="height:100%;width:'+s+'%;background:var(--accent);"></div></div>'
+      +((hit||gap)?'<div style="font-size:11px;line-height:1.7;display:flex;gap:8px;flex-wrap:wrap;">'+hit+' '+gap+'</div>':'')
+      +(d.suggestion?'<div style="font-size:11px;color:var(--text-2);margin-top:3px;">建议：'+esc(String(d.suggestion))+'</div>':'')
+      +'</div>';
+  }).join('');
+  return '<div id="matchDetail_'+idx+'" style="display:none;margin:8px 0 4px;padding:8px 10px;background:var(--bg-1);border:1px solid var(--border);border-radius:6px;">'
+    +(bd.summary?'<div style="font-size:11.5px;color:var(--text-2);margin-bottom:4px;">'+esc(String(bd.summary))+'</div>':'')
+    +rows+'</div>';
+}
+function toggleMatchDetail(idx){
+  const el=document.getElementById('matchDetail_'+idx);
+  if(el)el.style.display=(el.style.display==='none'||!el.style.display)?'block':'none';
+}
+function appMatchCell(j){
+  if(j.match_score===null||j.match_score===undefined)return '<span style="color:var(--text-3);font-size:11px;">未评估</span>';
+  return matchScoreBadge(j.match_score,thresholdForJob(j));
+}
+function findJobByUrl(url){
+  const all=(currentSearchJobs||[]).concat(appAllJobs||[]);
+  return all.find(function(j){return j&&j.job_url===url;})||null;
+}
+
+/* ── 单岗位评估匹配分 ── */
+function _applyScoreResult(d,url){
+  const job=d.job||{},res=d.result||{};
+  const bd={match_score:res.match_score,dimensions:res.dimensions||[],summary:res.summary||'',rewrite_example:res.rewrite_example||''};
+  const patch={match_score:job.match_score!==undefined&&job.match_score!==null?job.match_score:res.match_score,match_breakdown:bd,resume_id:job.resume_id,resume_name:job.resume_name};
+  if(currentSearchJobs.length){
+    currentSearchJobs=currentSearchJobs.map(function(j){return j.job_url===url?Object.assign({},j,patch,{resume_id:job.resume_id||j.resume_id}):j;});
+    renderJobs(currentSearchJobs);
+  }else{loadJobs();}
+  toast('匹配分 '+String(patch.match_score)+'（门槛 '+String(jobThreshold())+'）',Number(patch.match_score)>=jobThreshold()?'success':'warning',2600);
+  if(activeTab==='applications')loadApplications();
+}
+function scoreJobOne(url,btn){
+  if(btn){btn.disabled=true;btn.textContent='评估中…';}
+  function _run(){return _v2Fetch('/api/jobs/score',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({job_url:url})});}
+  function _fail(e,fallback){
+    toast(e.message||fallback||'评估失败','error',3600);
+    if(btn){btn.disabled=false;btn.textContent='评估匹配分';}
+  }
+  _run().then(function(d){_applyScoreResult(d,url);})
+    .catch(function(e){
+      const m=e.message||'';
+      if(e.status===400&&/JD|补齐/.test(m)){
+        // 缺 JD 全文：先补抓详情页，再重评（浏览器未启动会返回 503，按失败提示）
+        if(btn)btn.textContent='补全JD…';
+        toast('该岗位缺少 JD 全文，正在补抓详情页…','info',2200);
+        _v2Fetch('/api/jobs/fetch-details',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({urls:[url]})})
+          .then(function(r){
+            if(!(r&&r.updated))throw new Error('补抓 JD 失败：详情页未取到岗位描述');
+            return _run();
+          })
+          .then(function(d){_applyScoreResult(d,url);})
+          .catch(function(e2){_fail(e2,'补全 JD 后评估失败');});
+        return;
+      }
+      _fail(e);
+    });
+}
+
+/* ── 投递被闸门拦截：弹窗给缺口 + 定向优化入口（强制投递仅在开关开启时出现） ── */
+function showGateModal(url,detail){
+  detail=detail||{};
+  const id='gateModal_'+Date.now();
+  const job=findJobByUrl(url)||{};
+  const title=(job.job_title||'该岗位')+(job.company?' @ '+job.company:'');
+  const gaps=(detail.gaps||[]).map(function(g){return '<li>'+esc(String(g))+'</li>';}).join('');
+  const scoreTxt=(detail.score===null||detail.score===undefined)?'未评估':detail.score;
+  const overlay=document.createElement('div');
+  overlay.className='analyze-modal-overlay confirm-modal';
+  overlay.id=id;
+  overlay.innerHTML='<div class="modal-box" style="max-width:440px;">'
+    +'<div class="confirm-icon" style="font-size:28px;margin-bottom:8px;">🛡️</div>'
+    +'<div class="confirm-title" style="font-size:14px;">投递被门槛拦截</div>'
+    +'<div class="confirm-desc" style="font-size:12px;color:var(--text-2);text-align:left;">'
+      +'<div style="margin-bottom:6px;">'+esc(String(title))+'</div>'
+      +'<div>匹配分 <b style="color:var(--orange);font-family:var(--mono);">'+esc(String(scoreTxt))+'</b> / 门槛 <b style="font-family:var(--mono);">'+esc(String(detail.threshold===undefined?'—':detail.threshold))+'</b></div>'
+      +(gaps?'<div style="margin-top:6px;">主要缺口：<ul style="margin:4px 0 0 16px;padding:0;">'+gaps+'</ul></div>':'')
+    +'</div>'
+    +(forceApplyOn()?'<div style="margin-top:10px;"><textarea id="'+id+'_reason" rows="2" placeholder="强制投递原因（必填，将留痕）" style="width:100%;font-size:12px;"></textarea></div>':'')
+    +'<div class="confirm-actions" style="flex-wrap:wrap;">'
+      +'<button class="btn btn-sm" id="'+id+'_close">关闭</button>'
+      +'<button class="btn btn-sm btn-primary" id="'+id+'_opt">定向优化简历</button>'
+      +(forceApplyOn()?'<button class="btn btn-sm btn-danger" id="'+id+'_force">强制投递</button>':'')
+    +'</div>'
+    +'</div>';
+  document.body.appendChild(overlay);
+  overlay.querySelector('#'+id+'_close').onclick=function(){overlay.remove();};
+  overlay.querySelector('#'+id+'_opt').onclick=function(){
+    overlay.remove();
+    openTargetedForJob(url,job.job_title||'',job.company||'');
+  };
+  const fb=overlay.querySelector('#'+id+'_force');
+  if(fb)fb.onclick=function(){
+    const ta=overlay.querySelector('#'+id+'_reason');
+    const reason=((ta&&ta.value)||'').trim();
+    if(!reason){if(ta)ta.focus();toast('请填写强制投递原因','warning');return;}
+    overlay.remove();
+    _doForceApply(url,reason,null);
+  };
+  overlay.addEventListener('click',function(e){if(e.target===overlay)overlay.remove();});
+}
+function forceApply(url,btn){
+  if(!forceApplyOn()){toast('强制投递开关已关闭','warning');return;}
+  const job=findJobByUrl(url)||{};
+  const id='forceModal_'+Date.now();
+  const overlay=document.createElement('div');
+  overlay.className='analyze-modal-overlay confirm-modal';
+  overlay.id=id;
+  overlay.innerHTML='<div class="modal-box" style="max-width:420px;">'
+    +'<div class="confirm-icon" style="font-size:28px;margin-bottom:8px;">⚠️</div>'
+    +'<div class="confirm-title" style="font-size:14px;">强制投递确认</div>'
+    +'<div class="confirm-desc" style="font-size:12px;color:var(--text-2);text-align:left;">'
+      +'<div style="margin-bottom:6px;">'+esc(String((job.job_title||'该岗位')+(job.company?' @ '+job.company:'')))+'</div>'
+      +'<div>匹配分 <b style="color:var(--orange);font-family:var(--mono);">'+esc(String(job.match_score===null||job.match_score===undefined?'未评估':job.match_score))+'</b> / 门槛 <b style="font-family:var(--mono);">'+esc(String(thresholdForJob(job)))+'</b>，强制投递会留痕并记录原因。</div>'
+    +'</div>'
+    +'<div style="margin-top:10px;"><textarea id="'+id+'_reason" rows="2" placeholder="强制投递原因（必填）" style="width:100%;font-size:12px;"></textarea></div>'
+    +'<div class="confirm-actions">'
+      +'<button class="btn btn-sm" id="'+id+'_cancel">取消</button>'
+      +'<button class="btn btn-sm btn-danger" id="'+id+'_ok">确认强制投递</button>'
+    +'</div>'
+    +'</div>';
+  document.body.appendChild(overlay);
+  overlay.querySelector('#'+id+'_cancel').onclick=function(){overlay.remove();};
+  overlay.querySelector('#'+id+'_ok').onclick=function(){
+    const ta=overlay.querySelector('#'+id+'_reason');
+    const reason=((ta&&ta.value)||'').trim();
+    if(!reason){if(ta)ta.focus();toast('请填写强制投递原因','warning');return;}
+    overlay.remove();
+    _doForceApply(url,reason,btn);
+  };
+  overlay.addEventListener('click',function(e){if(e.target===overlay)overlay.remove();});
+}
+function _doForceApply(url,reason,btn){
+  if(btn){btn.disabled=true;btn.textContent='投递中…';}
+  _v2Fetch('/api/jobs/apply',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({job_url:url,force:true,force_reason:reason})})
+    .then(function(d){
+      if(d&&d.success){
+        toast('强制投递成功，已留痕','success',3000);
+        if(currentSearchJobs.length){
+          currentSearchJobs=currentSearchJobs.map(function(j){
+            return j.job_url===url?Object.assign({},j,{status:'applied',id:d.application_id||j.id,force_applied:1,force_reason:reason}):j;
+          });
+          renderJobs(currentSearchJobs);
+        }else{loadJobs();}
+        refreshStatus();
+        if(activeTab==='applications')loadApplications();
+      }else{
+        toast((d&&d.message)||'强制投递失败','error');
+        if(btn){btn.disabled=false;btn.textContent='强制投递';}
+      }
+    })
+    .catch(function(e){toast(e.message||'网络错误','error');if(btn){btn.disabled=false;btn.textContent='强制投递';}});
+}
+
+/* ── 低分岗位一键跳转定向优化（预填 JD 与绑定简历） ── */
+function openTargetedForJob(url,title,company){
+  const job=findJobByUrl(url)||{};
+  window._targetedJobUrl=url||'';
+  window._targetedJobTitle=title||job.job_title||'';
+  window._targetedJobCompany=company||job.company||'';
+  window._targetedPrefill={jd:(job.description||'').trim(),resumeId:job.resume_id||null,targetId:job.target_role_id||null};
+  switchTab('resumes');
+  switchResumeTab('targeted');
+  refreshResumes().then(function(){
+    const p=window._targetedPrefill||{};
+    const ts=document.getElementById('resTargetSelect');
+    const rs=document.getElementById('resTargetedSelect');
+    const jd=document.getElementById('resJdText');
+    if(ts&&p.targetId)ts.value=String(p.targetId);
+    if(rs&&p.resumeId){rs.value=String(p.resumeId);fillResumeText('targeted');}
+    if(jd){
+      if(p.jd){jd.value=p.jd;}
+      else{resFillTargetJd(true);}
+    }
+    const out=document.getElementById('resTargetedResult');
+    if(out)out.innerHTML='<div class="empty"><div class="empty-icon">🎯</div>已带入本岗位 JD 与绑定简历，点击「AI 定向优化与匹配分析」获取四维缺口与改写建议</div>';
+    if(jd)jd.scrollIntoView({block:'center'});
+  });
+}
+
+/* ================= 简历管理（通用优化 / 定向优化 / 我的简历） ================= */
+function switchResumeTab(name){
+  const panes={general:'resPaneGeneral',targeted:'resPaneTargeted',mine:'resPaneMine'};
+  Object.keys(panes).forEach(function(k){
+    const el=document.getElementById(panes[k]);
+    if(el)el.style.display=(k===name?'':'none');
+  });
+  [['general','resTabGeneral'],['targeted','resTabTargeted'],['mine','resTabMine']].forEach(function(pair){
+    const b=document.getElementById(pair[1]);
+    if(b)b.classList.toggle('filter-btn-active',pair[0]===name);
+  });
+  if(!window._resumesCache.length)refreshResumes();
+  if(name==='mine'){renderMineResumes();loadResumeStats();}
+}
+function _fillResumeSelect(id,list,addEmpty,emptyLabel){
+  const sel=document.getElementById(id);
+  if(!sel)return;
+  const cur=sel.value;
+  let html=addEmpty?'<option value="">'+esc(emptyLabel||'— 新建 / 使用下方文本 —')+'</option>':'';
+  html+=list.map(function(r){
+    const tag=(r.source_kind==='optimized'?' · 优化版':'')+(r.is_default?' · 默认':'');
+    return '<option value="'+r.id+'">'+esc(String(r.name||'')+tag)+'</option>';
+  }).join('');
+  sel.innerHTML=html;
+  if(cur&&list.some(function(r){return String(r.id)===cur;}))sel.value=cur;
+}
+function fillResumeText(mode){
+  const sel=document.getElementById(mode==='general'?'resGeneralSelect':'resTargetedSelect');
+  const ta=document.getElementById(mode==='general'?'resGeneralText':'resTargetedText');
+  if(!ta||!sel)return;
+  const r=_resumeById(sel.value);
+  if(r){ta.value=r.text_content||'';}
+  else if(!sel.value){ta.value='';}
+  resCount(mode);
+}
+function refreshResumes(keep){
+  return _v2Fetch('/api/resumes').then(function(d){
+    const list=d.resumes||[];
+    window._resumesCache=list;
+    window._resumeNames={};
+    list.forEach(function(r){window._resumeNames[String(r.id)]=r.name;});
+    window._resumeNamesLoaded=true;
+    _fillResumeSelect('resGeneralSelect',list,true,'— 新建 / 使用下方文本 —');
+    _fillResumeSelect('resTargetedSelect',list,true,'— 新建 / 使用下方文本 —');
+    _fillResumeSelect('tgtResume',list,true,'不绑定（回退默认简历）');
+    const g=document.getElementById('resGeneralSelect');
+    if(g)g.onchange=function(){fillResumeText('general');};
+    const t=document.getElementById('resTargetedSelect');
+    if(t)t.onchange=function(){fillResumeText('targeted');};
+    return _v2Fetch('/api/target-roles').then(function(td){
+      window._targetsCache=td.targets||[];
+      _refreshTargetSelects();
+      if(document.getElementById('resPaneMine')&&document.getElementById('resPaneMine').style.display!=='none'){
+        renderMineResumes();loadResumeStats();
+      }
+    }).catch(function(){});
+  }).catch(function(e){toast(e.message||'加载简历失败','error');});
+}
+function _refreshTargetSelects(){
+  const list=window._targetsCache||[];
+  const rs=document.getElementById('resTargetSelect');
+  if(rs){
+    const cur=rs.value;
+    rs.innerHTML='<option value="">— 不选择目标（仅按下方 JD 评估）—</option>'+list.map(function(t){
+      return '<option value="'+t.id+'">'+esc(String(t.keyword||'')+'（'+(t.city||'全国')+'）')+'</option>';
+    }).join('');
+    if(cur&&list.some(function(t){return String(t.id)===cur;}))rs.value=cur;
+  }
+  const ps=document.getElementById('profileTargetSelect');
+  if(ps){
+    const cur=ps.value;
+    ps.innerHTML=list.length?list.map(function(t){
+      return '<option value="'+t.id+'">'+esc(String(t.keyword||'')+'（'+(t.city||'全国')+'）')+'</option>';
+    }).join(''):'<option value="">（暂无目标岗位）</option>';
+    if(cur&&list.some(function(t){return String(t.id)===cur;}))ps.value=cur;
+  }
+  const rf=document.getElementById('reportTargetFilter');
+  if(rf){
+    const cur=rf.value;
+    rf.innerHTML='<option value="">全部目标</option>'+list.map(function(t){
+      return '<option value="'+t.id+'">'+esc(String(t.keyword||'')+'（'+(t.city||'全国')+'）')+'</option>';
+    }).join('');
+    if(cur&&list.some(function(t){return String(t.id)===cur;}))rf.value=cur;
+  }
+}
+function resNewVersion(mode){
+  const sel=document.getElementById(mode==='general'?'resGeneralSelect':'resTargetedSelect');
+  const ta=document.getElementById(mode==='general'?'resGeneralText':'resTargetedText');
+  if(sel)sel.value='';
+  if(ta){ta.value='';ta.focus();}
+  if(mode==='targeted'){window._targetedJobUrl='';window._targetedJobTitle='';window._targetedJobCompany='';}
+  toast('已新建空白简历：粘贴或上传附件后点击 AI 优化','info',1800);
+}
+function resUpload(input,mode){
+  const file=input&&input.files&&input.files[0];
+  if(!file)return;
+  const fd=new FormData();
+  fd.append('file',file);
+  fd.append('name',file.name.replace(/\.[^.]+$/,''));
+  fd.append('kind',mode==='general'?'general':'targeted');
+  const tgtEl=document.getElementById('resTargetSelect');
+  if(mode==='targeted'&&tgtEl&&tgtEl.value)fd.append('target_role_id',tgtEl.value);
+  const ta=document.getElementById(mode==='general'?'resGeneralText':'resTargetedText');
+  const oldPh=ta?ta.placeholder:'';
+  if(ta)ta.placeholder='上传解析中…';
+  input.value='';
+  _v2Fetch('/api/resumes/upload',{method:'POST',body:fd})
+    .then(function(d){
+      const r=d.resume||{};
+      toast('已上传并解析 '+String((d.text||'').length)+' 字','success');
+      return refreshResumes().then(function(){
+        const sel=document.getElementById(mode==='general'?'resGeneralSelect':'resTargetedSelect');
+        if(sel&&r.id)sel.value=String(r.id);
+        const target=document.getElementById(mode==='general'?'resGeneralText':'resTargetedText');
+        if(target)target.value=d.text||r.text_content||'';
+        resCount(mode);resStep(mode,2);
+      });
+    })
+    .catch(function(e){toast(e.message||'上传失败','error',3200);})
+    .finally(function(){if(ta)ta.placeholder=oldPh;});
+}
+function resUploadJd(input){
+  const file=input&&input.files&&input.files[0];
+  if(!file)return;
+  const fd=new FormData();
+  fd.append('file',file);
+  const tgtEl=document.getElementById('resTargetSelect');
+  if(tgtEl&&tgtEl.value)fd.append('target_role_id',tgtEl.value);
+  input.value='';
+  _v2Fetch('/api/jd/upload',{method:'POST',body:fd})
+    .then(function(d){
+      const ta=document.getElementById('resJdText');
+      if(ta)ta.value=d.jd_text||'';
+      resCount('jd');
+      toast('JD 附件已解析 '+String((d.jd_text||'').length)+' 字','success');
+      if(tgtEl&&tgtEl.value)refreshResumes(true);
+    })
+    .catch(function(e){toast(e.message||'上传失败','error',3200);});
+}
+function resFillTargetJd(silent){
+  const sel=document.getElementById('resTargetSelect');
+  if(!sel)return;
+  const t=(window._targetsCache||[]).find(function(x){return String(x.id)===sel.value;});
+  if(!t)return;
+  const jd=(t.jd_text||'').trim();
+  const jdEl=document.getElementById('resJdText');
+  if(jd&&jdEl){
+    jdEl.value=jd;
+    resCount('jd');
+    if(!silent)toast('已带入目标岗位的 JD','info',1600);
+  }else if(!silent){
+    toast('该目标暂未填写 JD，请粘贴或上传职位描述','warning');
+  }
+  const rs=document.getElementById('resTargetedSelect');
+  if(!silent&&rs&&t.resume_id){
+    rs.value=String(t.resume_id);
+    fillResumeText('targeted');
+  }
+}
+function resOptimize(mode){
+  const selId=mode==='general'?'resGeneralSelect':'resTargetedSelect';
+  const textId=mode==='general'?'resGeneralText':'resTargetedText';
+  const outId=mode==='general'?'resGeneralResult':'resTargetedResult';
+  const out=document.getElementById(outId);
+  const sel=document.getElementById(selId);
+  const textEl=document.getElementById(textId);
+  const text=((textEl&&textEl.value)||'').trim();
+  if(!text){toast('请先粘贴简历内容或上传附件','warning');return;}
+  if(mode==='targeted'){
+    const jdEl=document.getElementById('resJdText');
+    const jd=((jdEl&&jdEl.value)||'').trim();
+    if(jd.length<20){toast('请粘贴职位要求（JD），或选择目标岗位 / 职位描述附件','warning');return;}
+  }
+  const payload={mode:mode,resume_id:(sel&&sel.value)?parseInt(sel.value,10):null,resume_text:text,save_as_new:false,force_refresh:false};
+  if(mode==='targeted'){
+    const tgtEl=document.getElementById('resTargetSelect');
+    const jdEl=document.getElementById('resJdText');
+    payload.jd_text=((jdEl&&jdEl.value)||'').trim();
+    if(tgtEl&&tgtEl.value)payload.target_role_id=parseInt(tgtEl.value,10);
+    if(window._targetedJobUrl){
+      payload.job_url=window._targetedJobUrl;
+      payload.job_title=window._targetedJobTitle||'';
+      payload.company=window._targetedJobCompany||'';
+    }
+  }
+  const selected=_resumeById(sel&&sel.value);
+  const syncText=(selected&&(selected.text_content||'')!==text)
+    ? _v2Fetch('/api/resumes/'+selected.id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({text_content:text})})
+    : Promise.resolve(null);
+  if(out)out.innerHTML='<div style="padding:24px;text-align:center;color:var(--text-2);font-size:12px;"><div style="font-size:22px;margin-bottom:8px;">⏳</div>'+(mode==='general'?'AI 正在审计并优化简历…':'AI 正在对照 JD 做匹配分析…')+'</div>';
+  syncText
+    .then(function(){return _v2Fetch('/api/resumes/optimize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});})
+    .then(function(d){
+      window._lastOptimize={mode:mode,payload:payload,result:d};
+      if(out)out.innerHTML=(mode==='general')?resRenderQuality(d):resRenderTargeted(d);
+      resStep(mode,3);
+      toast(mode==='general'?('简历质量分 '+d.quality_score):('匹配分 '+(d.match_score!==undefined&&d.match_score!==null?d.match_score:'—')),'success',2400);
+      if(d.resume_id)refreshResumes(true);
+    })
+    .catch(function(e){
+      const msg=e.message||'优化失败';
+      if(out)out.innerHTML='<div class="empty"><div class="empty-icon">⚠️</div>'+esc(msg)+'</div>';
+      toast(msg,'error',3600);
+    });
+}
+function _scoreBar(label,score,extra){
+  const s=Math.max(0,Math.min(100,Number(score)||0));
+  const color=s>=80?'var(--green)':s>=60?'var(--accent)':'var(--orange)';
+  return '<div style="margin-bottom:8px;"><div style="display:flex;justify-content:space-between;font-size:12px;"><span>'+esc(String(label))+'</span><b style="font-family:var(--mono);color:'+color+';">'+esc(String(score))+'</b></div>'
+    +'<div style="height:5px;background:var(--bg-3);border-radius:3px;margin-top:3px;overflow:hidden;"><div style="height:100%;width:'+s+'%;background:'+color+';"></div></div>'
+    +(extra?'<div style="font-size:11px;color:var(--text-2);margin-top:3px;">'+esc(String(extra))+'</div>':'')+'</div>';
+}
+function _bulletList(title,items){
+  if(!items||!items.length)return '';
+  return '<div style="margin-top:8px;"><div style="font-size:11px;color:var(--text-3);margin-bottom:3px;">'+esc(String(title))+'</div><ul style="margin:0;padding-left:16px;font-size:11.5px;line-height:1.8;">'
+    +items.map(function(x){return '<li>'+esc(String(x))+'</li>';}).join('')+'</ul></div>';
+}
+function resRenderQuality(d){
+  const rep=d.report||{};
+  const dims=rep.dimensions||{};
+  const labels={structure:'结构完整度',clarity:'表达清晰度',quantification:'成果量化',ats:'机器筛选兼容（ATS）'};
+  const dimHtml=Object.keys(labels).map(function(k){
+    const it=dims[k]||{};
+    return _scoreBar(labels[k],it.score,it.comment);
+  }).join('');
+  const rewrites=(rep.rewrites||[]).map(function(r){
+    return '<div style="border-left:2px solid var(--accent);padding:4px 8px;margin:5px 0;font-size:11.5px;">'
+      +'<div style="color:var(--text-3);text-decoration:line-through;">'+esc(String(r.original||''))+'</div>'
+      +'<div style="color:var(--text);">'+esc(String(r.rewritten||''))+'</div>'
+      +(r.why?'<div style="color:var(--text-3);font-size:11px;">'+esc(String(r.why))+'</div>':'')
+      +'</div>';
+  }).join('');
+  const quants=(rep.quantified||[]).map(function(q){
+    return '<div style="font-size:11.5px;margin:4px 0;"><span style="color:var(--text-3);">'+esc(String(q.before||''))+'</span> → <span style="color:var(--green);">'+esc(String(q.after||''))+'</span></div>';
+  }).join('');
+  const optText=String(d.optimized_text||'');
+  return '<div style="display:flex;align-items:baseline;gap:8px;margin-bottom:10px;flex-wrap:wrap;">'
+      +'<div style="font-size:26px;font-weight:700;font-family:var(--mono);color:var(--accent-2);">'+esc(String(d.quality_score))+'</div>'
+      +'<div style="font-size:11px;color:var(--text-3);">L1 简历质量分 / 100（结构 · 表达 · 量化 · 机器筛选各 25%）'+(rep._cached?' · 命中缓存':'')+'</div></div>'
+    +(rep.summary?'<div style="font-size:12px;color:var(--text-2);margin-bottom:8px;">'+esc(String(rep.summary))+'</div>':'')
+    +dimHtml
+    +_bulletList('立刻修改',rep.action_items)
+    +_bulletList('建议显化的关键词',rep.keywords)
+    +_bulletList('机器筛选（ATS）要点',rep.ats)
+    +(rewrites?'<div style="margin-top:8px;"><div style="font-size:11px;color:var(--text-3);margin-bottom:3px;">逐句改写</div>'+rewrites+'</div>':'')
+    +(quants?'<div style="margin-top:8px;"><div style="font-size:11px;color:var(--text-3);margin-bottom:3px;">成果量化</div>'+quants+'</div>':'')
+    +'<div style="margin-top:10px;"><div style="font-size:11px;color:var(--text-3);margin-bottom:3px;">优化后简历文本</div>'
+      +'<textarea id="resOptimizedText" rows="8" style="width:100%;font-size:12px;font-family:var(--mono);">'+esc(optText)+'</textarea></div>'
+    +'<div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;"><button class="btn btn-sm btn-primary" onclick="resSaveAsNew()">另存为新版本</button>'
+      +'<button class="btn btn-sm" onclick="resCopyOptimized()">复制优化文本</button></div>';
+}
+function resRenderTargeted(d){
+  const t=jobThreshold();
+  const score=d.match_score;
+  const ok=score!==null&&score!==undefined&&Number(score)>=t;
+  const dims=d.dimensions||[];
+  const dimHtml=dims.map(function(dim){
+    const s=Math.max(0,Math.min(100,Number(dim.score)||0));
+    const hit=(dim.hit||[]).map(function(x){return '<span style="color:var(--green);">✓ '+esc(String(x))+'</span>';}).join(' ');
+    const gap=(dim.gap||[]).map(function(x){return '<span style="color:var(--orange);">✗ '+esc(String(x))+'</span>';}).join(' ');
+    return '<div style="padding:7px 0;border-bottom:1px solid var(--border);">'
+      +'<div style="display:flex;justify-content:space-between;font-size:12px;"><span>'+esc(String(dim.label||''))+' <span style="color:var(--text-3);font-size:11px;">权重 '+Math.round((Number(dim.weight)||0)*100)+'%</span></span><b style="font-family:var(--mono);">'+esc(String(dim.score))+'</b></div>'
+      +'<div style="height:5px;background:var(--bg-3);border-radius:3px;margin:4px 0;overflow:hidden;"><div style="height:100%;width:'+s+'%;background:'+(s>=80?'var(--green)':s>=60?'var(--accent)':'var(--orange)')+';"></div></div>'
+      +((hit||gap)?'<div style="font-size:11px;line-height:1.8;display:flex;gap:8px;flex-wrap:wrap;">'+hit+' '+gap+'</div>':'')
+      +(dim.suggestion?'<div style="font-size:11px;color:var(--text-2);margin-top:3px;">建议：'+esc(String(dim.suggestion))+'</div>':'')
+      +'</div>';
+  }).join('');
+  return '<div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:4px;">'
+      +'<div style="font-size:26px;font-weight:700;font-family:var(--mono);color:'+(ok?'var(--green)':'var(--orange)')+';">'+esc(String(score===undefined||score===null?'—':score))+'</div>'
+      +'<div style="font-size:11px;color:var(--text-3);">L2 单 JD 匹配分（四维固定权重 30/30/25/15 加权）· 门槛 '+esc(String(t))+' · '+(ok?'达标':'待优化')+'</div></div>'
+    +(d.summary?'<div style="font-size:12px;color:var(--text-2);margin-bottom:8px;">'+esc(String(d.summary))+'</div>':'')
+    +dimHtml
+    +(d.rewrite_example?'<div style="margin-top:8px;"><div style="font-size:11px;color:var(--text-3);margin-bottom:3px;">针对本岗位的改写示例</div><div style="font-size:11.5px;line-height:1.8;white-space:pre-wrap;">'+esc(String(d.rewrite_example))+'</div></div>':'')
+    +'<div style="display:flex;gap:6px;margin-top:10px;flex-wrap:wrap;"><button class="btn btn-sm btn-primary" onclick="resSaveAsNew()">另存为新版本（定向版）</button></div>';
+}
+function resCopyOptimized(){
+  const ta=document.getElementById('resOptimizedText');
+  if(!ta||!ta.value.trim()){toast('暂无优化文本','info');return;}
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(ta.value).then(function(){toast('已复制优化文本','success');}).catch(function(){toast('复制失败，请手动全选复制','warning');});
+  }else{ta.select();toast('已选中，请按 Ctrl+C 复制','info');}
+}
+function resSaveAsNew(){
+  const last=window._lastOptimize;
+  if(!last){toast('请先运行一次优化','info');return;}
+  const p=Object.assign({},last.payload,{save_as_new:true,force_refresh:false});
+  if(last.mode==='general'){
+    const ta=document.getElementById('resOptimizedText');
+    if(ta&&ta.value.trim())p.optimized_text=ta.value.trim();
+  }else{
+    p.optimized_text=p.resume_text;
+  }
+  _v2Fetch('/api/resumes/optimize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)})
+    .then(function(d){
+      let msg='已另存为新版本';
+      if(d.saved_resume&&d.saved_resume.name)msg+='：'+d.saved_resume.name;
+      if(d.rescore)msg+='，并复评 '+String(d.rescore.scored||0)+' 条岗位';
+      toast(msg,'success',3200);
+      return refreshResumes(true);
+    })
+    .catch(function(e){toast(e.message||'保存失败','error',3200);});
+}
+
+/* ── 我的简历 ── */
+function loadResumeStats(){
+  _v2Fetch('/api/resumes/stats').then(function(s){
+    const setTxt=function(id,v){const el=document.getElementById(id);if(el)el.textContent=v;};
+    setTxt('resStatOptimized',String(s.optimized_count||0));
+    const delta=Number(s.avg_quality_delta)||0;
+    setTxt('resStatDelta',(delta>=0?'+':'')+delta);
+    setTxt('resStatAvg',String(s.avg_optimized_score||0));
+    const highEl=document.getElementById('resStatHigh');
+    if(highEl){
+      highEl.textContent=Math.round((Number(s.high_match_ratio)||0)*100)+'%';
+      highEl.title='全库已评估 '+String(s.scored_count||0)+' 条岗位中达到各自门槛（全局 '+String(s.threshold||'—')+' 分）的占比';
+    }
+  }).catch(function(){});
+}
+function setResFilter(f){
+  window._resFilter=f||'all';
+  [['all','resFilterAll'],['optimized','resFilterOptimized'],['original','resFilterOriginal'],['newest','resFilterNewest'],['best','resFilterBest']].forEach(function(p){
+    const b=document.getElementById(p[1]);
+    if(b)b.classList.toggle('filter-btn-active',p[0]===window._resFilter);
+  });
+  renderMineResumes();
+}
+function renderMineResumes(){
+  const tbody=document.getElementById('resTableBody');
+  if(!tbody)return;
+  const all=window._resumesCache||[];
+  if(!all.length){tbody.innerHTML='<tr><td colspan="9" class="empty">暂无简历</td></tr>';return;}
+  const f=window._resFilter||'all';
+  const q=((document.getElementById('resMineSearch')||{}).value||'').trim().toLowerCase();
+  const tNames={};
+  (window._targetsCache||[]).forEach(function(t){tNames[String(t.id)]=t.keyword||('#'+t.id);});
+  let list=all.slice();
+  if(f==='optimized')list=list.filter(function(r){return r.source_kind==='optimized';});
+  if(f==='original')list=list.filter(function(r){return r.source_kind!=='optimized';});
+  if(f==='newest')list.sort(function(a,b){return String(b.created_at||'').localeCompare(String(a.created_at||''));});
+  if(f==='best')list.sort(function(a,b){return (Number(b.quality_score)||0)-(Number(a.quality_score)||0);});
+  if(q)list=list.filter(function(r){
+    const bound=tNames[String(r.target_role_id)]||'';
+    return (String(r.name||'')+' '+bound+' '+String(r.text_content||'')).toLowerCase().indexOf(q)>=0;
+  });
+  if(!list.length){tbody.innerHTML='<tr><td colspan="9" class="empty">没有符合条件的简历</td></tr>';return;}
+  tbody.innerHTML=list.map(function(r){
+    const kindTxt=r.kind==='targeted'?'定向':'通用';
+    const srcTxt=r.source_kind==='optimized'?'优化版':'原始';
+    const srcCls=r.source_kind==='optimized'?'badge-applied':'badge-tag';
+    const bound=r.target_role_id?(tNames[String(r.target_role_id)]||('#'+r.target_role_id)):'—';
+    let delta='—';
+    if(r.parent_resume_id){
+      const parent=_resumeById(r.parent_resume_id);
+      if(parent&&parent.quality_score!==null&&parent.quality_score!==undefined&&r.quality_score!==null&&r.quality_score!==undefined){
+        const dv=Math.round((r.quality_score-parent.quality_score)*10)/10;
+        delta='<span style="color:'+(dv>=0?'var(--green)':'var(--red)')+';font-family:var(--mono);">'+(dv>=0?'+':'')+esc(String(dv))+'</span>';
+      }
+    }
+    let matchCell='<span style="color:var(--text-3);">—</span>';
+    if(r.best_match_score!==null&&r.best_match_score!==undefined){
+      const ok=Number(r.best_match_score)>=jobThreshold();
+      matchCell='<span title="该简历版本评估过的岗位里最高 L2 匹配分（门槛 '+jobThreshold()+'）" style="font-family:var(--mono);color:'+(ok?'var(--green)':'var(--orange)')+';">'+esc(String(r.best_match_score))+'</span>';
+    }
+    let ops='';
+    if(r.is_default){ops+='<span class="badge badge-replied">默认</span> ';}
+    else if(r.kind==='general'){ops+='<button class="btn btn-xs" onclick="resSetDefault('+r.id+')">设默认</button> ';}
+    ops+='<button class="btn btn-xs btn-primary" onclick="resGoTargeted('+r.id+')">投递优化</button> ';
+    ops+='<button class="btn btn-xs" onclick="resViewMemo('+r.id+')">查看</button> ';
+    ops+='<a class="btn btn-xs" href="/api/resumes/'+r.id+'/download">导出</a> ';
+    ops+='<button class="btn btn-xs btn-danger" onclick="resDeleteResume('+r.id+')">删除</button>';
+    return '<tr>'
+      +'<td>'+esc(String(r.name||''))+(r.is_default?' <span class="badge badge-replied">默认</span>':'')+'</td>'
+      +'<td>'+esc(kindTxt)+'</td>'
+      +'<td><span class="badge '+srcCls+'">'+esc(srcTxt)+'</span></td>'
+      +'<td>'+esc(String(bound))+'</td>'
+      +'<td>'+esc(String(r.quality_score===null||r.quality_score===undefined?'—':r.quality_score))+'</td>'
+      +'<td>'+matchCell+'</td>'
+      +'<td>'+delta+'</td>'
+      +'<td>'+esc(String(r.updated_at||r.created_at||''))+'</td>'
+      +'<td>'+ops+'</td>'
+      +'</tr>';
+  }).join('');
+}
+function resViewMemo(id){
+  _v2Fetch('/api/resumes/'+id).then(function(d){
+    const r=d.resume||{},text=d.text||'';
+    const overlay=document.createElement('div');
+    overlay.className='analyze-modal-overlay';
+    overlay.innerHTML='<div class="modal-box" style="max-width:640px;">'
+      +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;"><h3 style="margin:0;">'+esc(String(r.name||'简历'))+'</h3>'
+      +'<button onclick="this.closest(\'.analyze-modal-overlay\').remove()" style="background:none;border:none;color:var(--text-3);font-size:20px;cursor:pointer;line-height:1;">&times;</button></div>'
+      +'<div style="font-size:11px;color:var(--text-3);margin-bottom:8px;">类型：'+esc(r.kind==='targeted'?'定向':'通用')+' · 来源：'+esc(r.source_kind==='optimized'?'优化版':'原始')+' · 质量分：'+esc(String(r.quality_score===null||r.quality_score===undefined?'—':r.quality_score))+(r.original_name?' · 附件：'+esc(String(r.original_name)):'')+'</div>'
+      +'<div style="max-height:360px;overflow:auto;white-space:pre-wrap;padding:10px 12px;background:var(--bg-2);border:1px solid var(--border);border-radius:var(--radius-sm);font-size:12px;line-height:1.7;color:var(--text-2);">'+(esc(text)||'<span style="color:var(--text-3);">（无文本内容）</span>')+'</div>'
+      +'</div>';
+    document.body.appendChild(overlay);
+  }).catch(function(e){toast(e.message||'加载失败','error');});
+}
+/* 简历管理：步骤条与字数提示 */
+function resStep(mode,n){
+  const wrap=document.getElementById(mode==='general'?'resStepsGeneral':'resStepsTargeted');
+  if(!wrap)return;
+  const steps=wrap.querySelectorAll('.res-step');
+  steps.forEach(function(s){
+    const v=parseInt(s.getAttribute('data-step')||'0',10);
+    s.classList.toggle('active',v===n);
+    s.classList.toggle('done',v<n);
+  });
+}
+function resCount(mode){
+  const map={general:['resGeneralText','resGeneralCount'],targeted:['resTargetedText','resTargetedCount'],jd:['resJdText','resJdCount']};
+  const p=map[mode];if(!p)return;
+  const ta=document.getElementById(p[0]),el=document.getElementById(p[1]);
+  if(ta&&el)el.textContent=(ta.value||'').length+' / 10000';
+}
+function resSetDefault(id){
+  _v2Fetch('/api/resumes/'+id+'/set-default',{method:'POST'})
+    .then(function(){toast('已设为默认简历','success');return refreshResumes(true);})
+    .catch(function(e){toast(e.message||'设置失败','error');});
+}
+function resDeleteResume(id){
+  const r=_resumeById(id)||{};
+  _showConfirmModal('🗑','删除简历版本','确定删除「'+esc(String(r.name||''))+'」？已绑定目标岗位的简历需先解绑。',function(){
+    _v2Fetch('/api/resumes/'+id,{method:'DELETE'})
+      .then(function(){toast('已删除','success');return refreshResumes(true);})
+      .catch(function(e){toast(e.message||'删除失败','error',3200);});
+  },'删除','btn-danger');
+}
+function resGoTargeted(id){
+  const r=_resumeById(id);
+  if(!r)return;
+  switchResumeTab('targeted');
+  window._targetedJobUrl='';window._targetedJobTitle='';window._targetedJobCompany='';
+  const sel=document.getElementById('resTargetedSelect');
+  if(sel)sel.value=String(r.id);
+  const ta=document.getElementById('resTargetedText');
+  if(ta)ta.value=r.text_content||'';
+  const jd=document.getElementById('resJdText');
+  if(jd)jd.focus();
+  toast('已带入简历，请选择目标岗位或粘贴职位要求','info',2000);
+}
+
+/* ================= 目标岗位 ================= */
+function loadTargets(){
+  const wrap=document.getElementById('targetList');
+  if(wrap)wrap.innerHTML='<div class="empty"><div class="empty-icon">⏳</div>加载中…</div>';
+  return _v2Fetch('/api/target-roles').then(function(d){
+    window._targetsCache=d.targets||[];
+    renderTargets();
+    _refreshTargetSelects();
+  }).catch(function(e){
+    if(wrap)wrap.innerHTML='<div class="empty"><div class="empty-icon">⚠️</div>'+esc(e.message||'加载失败')+'</div>';
+    toast(e.message||'加载目标岗位失败','error');
+  });
+}
+function renderTargets(){
+  const wrap=document.getElementById('targetList');
+  if(!wrap)return;
+  const list=window._targetsCache||[];
+  if(!list.length){wrap.innerHTML='<div class="empty"><div class="empty-icon">🎯</div>暂无目标岗位<br><span style="font-size:11px;color:var(--text-3);">点击「新建目标」或在搜索页点击「💾 存为目标岗位」创建</span></div>';return;}
+  wrap.innerHTML=list.map(function(t){
+    const enabled=!!t.collect_enabled;
+    const th=(t.threshold_override!==null&&t.threshold_override!==undefined)?('覆盖 '+t.threshold_override+' 分'):('全局 '+(t.effective_threshold!==undefined&&t.effective_threshold!==null?t.effective_threshold:jobThreshold())+' 分');
+    const nextTxt=enabled?('· 下次 '+(t.next_collect_at||'—')):'· 已停用（撤回周期采集授权）';
+    return '<div class="section" style="margin:0 0 10px;padding:13px 15px;">'
+      +'<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;">'
+        +'<div><b style="font-size:13px;">'+esc(String(t.keyword||''))+'</b> '
+          +'<span class="badge badge-tag">'+esc(String(t.city||'全国'))+'</span> '
+          +'<span class="badge '+(enabled?'badge-replied':'badge-skipped')+'">'+(enabled?'启用采集':'采集停用')+'</span> '
+          +'<span class="badge badge-tag">📄 '+esc(String(t.resume_name||'默认简历'))+'</span></div>'
+        +'<div style="display:flex;gap:6px;flex-wrap:wrap;">'
+          +'<button class="btn btn-sm btn-primary" onclick="targetCollectNow('+t.id+',this)" title="仅用户点击触发；采集后只打分入队，不自动投递">立即采集一次</button>'
+          +'<button class="btn btn-sm" onclick="targetRescore('+t.id+',this)">复评匹配分</button>'
+          +'<button class="btn btn-sm" onclick="targetGenProfile('+t.id+')">生成画像快照</button>'
+          +'<button class="btn btn-sm" onclick="targetOpenReports('+t.id+')">周期报告</button>'
+          +'<button class="btn btn-sm" onclick="targetSetEnabled('+t.id+','+(enabled?'false':'true')+')">'+(enabled?'暂停采集':'启用采集')+'</button>'
+          +'<button class="btn btn-sm" onclick="targetOpenEdit('+t.id+')">编辑</button>'
+          +'<button class="btn btn-sm btn-danger" onclick="targetDelete('+t.id+')">删除</button>'
+        +'</div>'
+      +'</div>'
+      +'<div style="font-size:11.5px;color:var(--text-2);margin-top:8px;line-height:1.8;">'
+        +'采集：'+esc(COLLECT_FREQ_LABELS[t.collect_frequency]||String(t.collect_frequency||''))+' '+esc(nextTxt)
+        +' ｜ 评估：'+esc(EVAL_CYCLE_LABELS[t.eval_cycle]||String(t.eval_cycle||''))+' · '+(enabled?('下次 '+(t.next_eval_at||'—')):'停用中')
+        +' ｜ 门槛：'+esc(String(th))
+        +' ｜ 上次采集：'+esc(String(t.last_collect_at||'—'))
+        +' ｜ 上次评估：'+esc(String(t.last_eval_at||'—'))
+      +'</div>'
+      +(t.jd_text?'<div style="font-size:11px;color:var(--text-3);margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">JD：'+esc(String(t.jd_text).slice(0,120))+'</div>':'')
+      +'</div>';
+  }).join('');
+}
+function targetToggleForm(show){
+  const f=document.getElementById('targetForm');
+  if(!f)return;
+  const willShow=(typeof show==='boolean')?show:(f.style.display==='none');
+  if(!willShow){f.style.display='none';window._editingTargetId=null;return;}
+  window._editingTargetId=null;
+  const defFreq=(document.getElementById('setCollectFreqDefault')&&document.getElementById('setCollectFreqDefault').value)||'daily';
+  const defTime=(document.getElementById('setCollectTimeDefault')&&document.getElementById('setCollectTimeDefault').value)||'09:00';
+  const defCycle=(document.getElementById('setEvalCycleDefault')&&document.getElementById('setEvalCycleDefault').value)||'weekly';
+  setVal('tgtKeyword','');setVal('tgtCity','全国');setVal('tgtCollectEnabled','false');
+  setVal('tgtCollectFreq',defFreq);setVal('tgtCollectTime',defTime);setVal('tgtEvalCycle',defCycle);
+  setVal('tgtThreshold','');setVal('tgtLimit','60');setVal('tgtJdText','');
+  const h=document.getElementById('targetFormTitle');
+  if(h)h.textContent='新建目标岗位';
+  f.style.display='';
+  ensureResumeCache().then(function(list){
+    _fillResumeSelect('tgtResume',list,true,'不绑定（回退默认简历）');
+    const s=document.getElementById('tgtResume');
+    if(s&&!window._editingTargetId)s.value='';
+  });
+  const kw=document.getElementById('tgtKeyword');
+  if(kw)kw.focus();
+}
+function targetOpenEdit(id){
+  const t=(window._targetsCache||[]).find(function(x){return x.id===id;});
+  if(!t)return;
+  window._editingTargetId=id;
+  ensureResumeCache().then(function(list){
+    _fillResumeSelect('tgtResume',list,true,'不绑定（回退默认简历）');
+    setVal('tgtKeyword',t.keyword||'');
+    setVal('tgtCity',t.city||'全国');
+    const rs=document.getElementById('tgtResume');
+    if(rs)rs.value=(t.resume_id!==null&&t.resume_id!==undefined)?String(t.resume_id):'';
+    setVal('tgtCollectEnabled',t.collect_enabled?'true':'false');
+    setVal('tgtCollectFreq',t.collect_frequency||'daily');
+    setVal('tgtCollectTime',t.collect_time||'09:00');
+    setVal('tgtEvalCycle',t.eval_cycle||'weekly');
+    setVal('tgtThreshold',(t.threshold_override!==null&&t.threshold_override!==undefined)?String(t.threshold_override):'');
+    const lim=(t.filters&&t.filters.limit)?t.filters.limit:60;
+    setVal('tgtLimit',String(lim));
+    setVal('tgtJdText',t.jd_text||'');
+    const f=document.getElementById('targetForm');
+    if(f)f.style.display='';
+    const h=document.getElementById('targetFormTitle');
+    if(h)h.textContent='编辑目标岗位';
+    const kw=document.getElementById('tgtKeyword');
+    if(kw)kw.focus();
+    if(f)f.scrollIntoView({block:'center'});
+  });
+}
+function saveTarget(){
+  const keyword=(((document.getElementById('tgtKeyword')||{}).value)||'').trim();
+  if(!keyword){toast('请填写关键词','warning');return;}
+  const resumeVal=((document.getElementById('tgtResume')||{}).value)||'';
+  const thRaw=(((document.getElementById('tgtThreshold')||{}).value)||'').trim();
+  const payload={
+    keyword:keyword,
+    city:(((document.getElementById('tgtCity')||{}).value)||'全国').trim()||'全国',
+    resume_id:resumeVal?parseInt(resumeVal,10):null,
+    collect_enabled:(((document.getElementById('tgtCollectEnabled')||{}).value)||'false')==='true',
+    collect_frequency:((document.getElementById('tgtCollectFreq')||{}).value)||'daily',
+    collect_time:(((document.getElementById('tgtCollectTime')||{}).value)||'09:00').trim(),
+    eval_cycle:((document.getElementById('tgtEvalCycle')||{}).value)||'weekly',
+    threshold_override:thRaw===''?null:parseInt(thRaw,10),
+    limit:parseInt(((document.getElementById('tgtLimit')||{}).value)||'60',10)||60,
+    jd_text:((document.getElementById('tgtJdText')||{}).value)||''
+  };
+  if(!/^([01]\d|2[0-3]):[0-5]\d$/.test(payload.collect_time)){toast('采集时刻格式须为 HH:MM','warning');return;}
+  if(payload.threshold_override!==null&&(isNaN(payload.threshold_override)||payload.threshold_override<0||payload.threshold_override>100)){
+    toast('门槛覆盖须在 0-100 之间','warning');return;
+  }
+  const editing=window._editingTargetId;
+  _v2Fetch(editing?('/api/target-roles/'+editing):'/api/target-roles',{
+    method:editing?'PUT':'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(payload)
+  }).then(function(){
+    toast(editing?'目标岗位已更新':'目标岗位已保存','success');
+    window._editingTargetId=null;
+    const f=document.getElementById('targetForm');
+    if(f)f.style.display='none';
+    return loadTargets();
+  }).catch(function(e){toast(e.message||'保存失败','error',3200);});
+}
+function openTargetFromSearch(){
+  const kw=(document.getElementById('setSearchKeywords')&&document.getElementById('setSearchKeywords').value||'').trim()
+    ||((document.getElementById('searchKeyword')&&document.getElementById('searchKeyword').value)||'').trim();
+  const city=(document.getElementById('searchCity')&&document.getElementById('searchCity').value)||'全国';
+  switchTab('targets');
+  targetToggleForm(true);
+  setVal('tgtKeyword',kw);
+  setVal('tgtCity',city||'全国');
+  toast('已带入搜索关键词与城市：可配置采集频率、评估周期、绑定简历与门槛覆盖后保存','info',2800);
+}
+function targetSetEnabled(id,enabled){
+  _v2Fetch('/api/target-roles/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({collect_enabled:!!enabled})})
+    .then(function(){
+      toast(enabled?'已启用：授予该目标周期采集授权':'已停用：撤回该目标周期采集授权','success',2600);
+      return loadTargets();
+    })
+    .catch(function(e){toast(e.message||'操作失败','error');});
+}
+function targetCollectNow(id,btn){
+  if(btn){btn.disabled=true;btn.textContent='采集中…';}
+  _v2Fetch('/api/target-roles/'+id+'/collect-now',{method:'POST'})
+    .then(function(d){
+      const r=d.result||{};
+      if(r.skipped==='browser_busy')toast('浏览器正忙，本轮已跳过（不排队堆积）','warning',3200);
+      else if(r.skipped==='browser_not_ready')toast('浏览器未启动，请先到设置页启动浏览器','warning',3200);
+      else toast('采集完成：入库 '+String(r.saved||0)+' 条，已打分 '+String(r.scored||0)+' 条（不会自动投递）','success',3200);
+      return loadTargets();
+    })
+    .catch(function(e){toast(e.message||'采集失败','error',3600);})
+    .finally(function(){if(btn){btn.disabled=false;btn.textContent='立即采集一次';}});
+}
+function targetRescore(id,btn){
+  if(btn){btn.disabled=true;btn.textContent='复评中…';}
+  _v2Fetch('/api/target-roles/'+id+'/rescore?limit=30',{method:'POST'})
+    .then(function(d){
+      if(d.reason==='no_resume')toast('该目标未绑定简历且没有默认简历，无法复评','warning',3200);
+      else toast('复评完成：新评 '+String(d.scored||0)+' 条，跳过 '+String(d.skipped||0)+' 条'+(d.errors?('，失败 '+d.errors+' 条'):''),'success',3000);
+    })
+    .catch(function(e){toast(e.message||'复评失败','error',3200);})
+    .finally(function(){if(btn){btn.disabled=false;btn.textContent='复评匹配分';}});
+}
+function targetGenProfile(id){
+  window._pendingProfileTarget=String(id);
+  switchTab('profiles');
+  const body=document.getElementById('profileBody');
+  if(body)body.innerHTML='<div class="empty"><div class="empty-icon">⏳</div>正在生成画像快照…</div>';
+  _v2Fetch('/api/target-roles/'+id+'/generate-profile',{method:'POST'})
+    .then(function(){toast('画像快照已生成','success');return initProfilesTab();})
+    .catch(function(e){
+      toast(e.message||'生成失败','error',3600);
+      if(body)body.innerHTML='<div class="empty"><div class="empty-icon">⚠️</div>'+esc(e.message||'生成失败')+'</div>';
+    });
+}
+function targetDelete(id){
+  const t=(window._targetsCache||[]).find(function(x){return x.id===id;});
+  _showConfirmModal('🗑','删除目标岗位','确定删除目标「'+esc(String(t?t.keyword:''))+'」？采集配置将移除，已生成的画像快照保留。',function(){
+    _v2Fetch('/api/target-roles/'+id,{method:'DELETE'})
+      .then(function(){toast('已删除','success');return loadTargets();})
+      .catch(function(e){toast(e.message||'删除失败','error');});
+  },'删除','btn-danger');
+}
+function targetOpenReports(id){
+  window._pendingReportTarget=String(id);
+  switchTab('reports');
+}
+
+/* ================= 岗位画像 ================= */
+function _pct(v){return (Math.round((Number(v)||0)*1000)/10)+'%';}
+function renderDist(items){
+  if(!items||!items.length)return '<span style="color:var(--text-3);font-size:11px;">暂无数据</span>';
+  return items.map(function(it){
+    return '<span class="badge badge-tag" style="margin:2px 4px 2px 0;">'+esc(String(it.label||''))+' '+_pct(it.ratio)+'</span>';
+  }).join('');
+}
+function renderSkillBars(skills){
+  if(!skills||!skills.length)return '<div style="font-size:11.5px;color:var(--text-3);">暂无技能数据（样本不足）</div>';
+  const max=Math.max.apply(null,skills.map(function(s){return Number(s.prevalence)||0;}))||1;
+  return skills.map(function(s){
+    const p=Number(s.prevalence)||0;
+    return '<div style="margin-bottom:6px;"><div style="display:flex;justify-content:space-between;font-size:11.5px;"><span>'+esc(String(s.skill||''))+'</span><span style="font-family:var(--mono);color:var(--text-2);">'+esc(String(s.count))+' 条 · '+_pct(p)+'</span></div>'
+      +'<div style="height:6px;background:var(--bg-3);border-radius:3px;margin-top:3px;overflow:hidden;"><div style="height:100%;width:'+Math.round(p/max*100)+'%;background:linear-gradient(90deg,var(--accent),var(--accent-2));"></div></div></div>';
+  }).join('');
+}
+function renderProfileFit(p){
+  if(p.fit_score===null||p.fit_score===undefined){
+    return '<div style="font-size:11.5px;color:var(--text-3);">暂未计算 L3 契合度（需绑定简历含有效文本）</div>';
+  }
+  const fr=(p.fit_report&&typeof p.fit_report==='object')?p.fit_report:null;
+  let html='<div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;"><div style="font-size:24px;font-weight:700;font-family:var(--mono);color:var(--accent-2);">'+esc(String(p.fit_score))+'</div>'
+    +'<div style="font-size:11px;color:var(--text-3);">L3 方向画像契合度 / 100 · 按简历「'+esc(String(resumeNameOf(p.fit_resume_id)))+'」评估（仅用于方向选型与周期评估，不参与投递放行）</div></div>';
+  if(fr){
+    html+=_bulletList('优势契合',fr.strengths)+_bulletList('与市场主流要求的差距',fr.gaps);
+    if(fr.suggestion)html+='<div style="font-size:11.5px;color:var(--text-2);margin-top:6px;">建议：'+esc(String(fr.suggestion))+'</div>';
+  }
+  return html;
+}
+function renderProfileDiff(diff){
+  if(!diff)return '<div style="font-size:11.5px;color:var(--text-3);">仅有一份快照，生成下一次快照后显示与上次的差异对比</div>';
+  const chips=function(list,color){
+    return (list||[]).map(function(s){
+      return '<span class="badge" style="margin:2px 4px 2px 0;background:var(--bg-3);color:'+color+';border-color:var(--border);">'+esc(String(s.skill||s.label||s))+'</span>';
+    }).join('')||'<span style="color:var(--text-3);font-size:11px;">无</span>';
+  };
+  let html='<div style="font-size:12px;margin-bottom:6px;'+(diff.significant?'color:var(--orange);font-weight:600;':'color:var(--text-2);')+'">'+(diff.significant?'⚠ ':'')+esc(String(diff.advice||''))+'</div>';
+  html+='<div style="font-size:11.5px;line-height:1.9;"><div>新增技能：'+chips(diff.added_skills,'var(--green)')+'</div>'
+    +'<div>消失技能：'+chips(diff.removed_skills,'var(--red)')+'</div>';
+  if((diff.prevalence_changes||[]).length){
+    html+='<div>覆盖率变化：'+(diff.prevalence_changes||[]).map(function(c){
+      return esc(String(c.skill))+' '+_pct(c.from)+'→'+_pct(c.to);
+    }).join('；')+'</div>';
+  }
+  const sh=diff.salary_shift||{};
+  if(sh.delta_lo||sh.delta_hi){
+    html+='<div>薪资带迁移：下限 '+(Number(sh.delta_lo)>=0?'+':'')+esc(String(sh.delta_lo))+'K，上限 '+(Number(sh.delta_hi)>=0?'+':'')+esc(String(sh.delta_hi))+'K</div>';
+  }
+  if((diff.exp_changes||[]).length){
+    html+='<div>经验要求变化：'+(diff.exp_changes||[]).map(function(c){return esc(String(c.label))+' '+(Number(c.delta)>=0?'+':'')+_pct(c.delta);}).join('；')+'</div>';
+  }
+  if((diff.edu_changes||[]).length){
+    html+='<div>学历要求变化：'+(diff.edu_changes||[]).map(function(c){return esc(String(c.label))+' '+(Number(c.delta)>=0?'+':'')+_pct(c.delta);}).join('；')+'</div>';
+  }
+  html+='</div>';
+  return html;
+}
+function renderProfile(p,diff,history){
+  const sb=p.salary_band||{};
+  let html='<div class="section" style="margin:0 0 12px;padding:14px 16px;">'
+    +'<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;">'
+      +'<div><b style="font-size:13px;">'+esc(String(p.keyword||''))+'</b> '
+        +'<span class="badge badge-tag">'+esc(String(p.city||'全国'))+'</span> '
+        +'<span class="badge badge-tag">周期：'+esc(EVAL_CYCLE_LABELS[p.cycle_tag]||String(p.cycle_tag||'—'))+'</span> '
+        +'<span class="badge badge-tag">样本 '+esc(String(p.sample_size||0))+' 条</span></div>'
+      +'<div style="font-size:11px;color:var(--text-3);">快照时间 '+esc(String(p.snapshot_at||''))+'</div>'
+    +'</div>'
+    +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:12px;">'
+      +'<div><div style="font-size:11px;color:var(--text-3);margin-bottom:4px;">薪资带中位数（千元/月）</div><div style="font-size:15px;font-family:var(--mono);">'
+        +((sb.lo_med!==undefined&&sb.lo_med!==null)?(esc(String(sb.lo_med))+' - '+esc(String(sb.hi_med))+'K <span style="font-size:11px;color:var(--text-3);">可解析 '+esc(String(sb.n||0))+' 条</span>'):'<span style="color:var(--text-3);font-size:12px;">暂无数据</span>')
+      +'</div></div>'
+      +'<div><div style="font-size:11px;color:var(--text-3);margin-bottom:4px;">经验要求分布</div><div>'+renderDist(p.exp_dist)+'</div></div>'
+      +'<div><div style="font-size:11px;color:var(--text-3);margin-bottom:4px;">学历要求分布</div><div>'+renderDist(p.edu_dist)+'</div></div>'
+    +'</div>'
+    +'<div style="margin-top:12px;"><div style="font-size:11px;color:var(--text-3);margin-bottom:6px;">TOP 技能覆盖率</div>'+renderSkillBars(p.skills)+'</div>'
+    +'<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--border);"><div style="font-size:11px;color:var(--text-3);margin-bottom:6px;">简历契合度</div>'+renderProfileFit(p)+'</div>'
+    +'</div>'
+    +'<div class="section" style="margin:0 0 12px;padding:14px 16px;"><div style="font-size:11px;color:var(--text-3);margin-bottom:6px;">与上次快照差异</div>'+renderProfileDiff(diff)+'</div>';
+  if(history&&history.length>1){
+    html+='<div class="section" style="margin:0;padding:14px 16px;"><div style="font-size:11px;color:var(--text-3);margin-bottom:6px;">历史快照（'+history.length+' 份）</div>'
+      +history.map(function(h,i){
+        return '<div style="display:flex;justify-content:space-between;gap:8px;font-size:11.5px;padding:4px 0;border-bottom:1px solid var(--border);"><span>'+esc(String(h.snapshot_at||''))+(i===0?' <span class="badge badge-applied">最新</span>':'')+'</span><span style="color:var(--text-3);">样本 '+esc(String(h.sample_size||0))+' 条'+((h.fit_score!==null&&h.fit_score!==undefined)?' · 契合度 '+esc(String(h.fit_score)):'')+'</span></div>';
+      }).join('')
+      +'</div>';
+  }
+  return html;
+}
+function initProfilesTab(){
+  return loadTargets().then(function(){
+    const ps=document.getElementById('profileTargetSelect');
+    if(ps&&window._pendingProfileTarget){ps.value=window._pendingProfileTarget;window._pendingProfileTarget=null;}
+    if(ps&&ps.value)loadProfiles();
+    else{
+      const body=document.getElementById('profileBody');
+      if(body)body.innerHTML='<div class="empty"><div class="empty-icon">📊</div>请先到「目标岗位」新建目标岗位</div>';
+    }
+  });
+}
+function loadProfiles(){
+  const sel=document.getElementById('profileTargetSelect');
+  const body=document.getElementById('profileBody');
+  if(!body)return;
+  if(!sel||!sel.value){body.innerHTML='<div class="empty"><div class="empty-icon">📊</div>请选择目标岗位</div>';return;}
+  const tid=sel.value;
+  body.innerHTML='<div class="empty"><div class="empty-icon">⏳</div>加载画像快照…</div>';
+  _v2Fetch('/api/profiles?target_role_id='+tid+'&limit=12').then(function(d){
+    const list=d.profiles||[];
+    if(!list.length){
+      body.innerHTML='<div class="empty"><div class="empty-icon">📊</div>该目标暂无画像快照<br><span style="font-size:11px;color:var(--text-3);">点击「生成画像快照」创建第一份</span></div>';
+      return null;
+    }
+    const curr=list[0];
+    return _v2Fetch('/api/profiles/diff?target_role_id='+tid).then(function(dd){
+      body.innerHTML=renderProfile(curr,dd&&dd.diff,list);
+    }).catch(function(){
+      body.innerHTML=renderProfile(curr,null,list);
+    });
+  }).catch(function(e){
+    body.innerHTML='<div class="empty"><div class="empty-icon">⚠️</div>'+esc(e.message||'加载失败')+'</div>';
+  });
+}
+function generateProfile(){
+  const sel=document.getElementById('profileTargetSelect');
+  if(!sel||!sel.value){toast('请先选择目标岗位','warning');return;}
+  const body=document.getElementById('profileBody');
+  if(body)body.innerHTML='<div class="empty"><div class="empty-icon">⏳</div>正在采集市场样本并生成画像快照…</div>';
+  _v2Fetch('/api/profiles/generate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({target_role_id:parseInt(sel.value,10)})})
+    .then(function(){toast('画像快照已生成','success');return loadProfiles();})
+    .catch(function(e){
+      toast(e.message||'生成失败','error',3600);
+      if(body)body.innerHTML='<div class="empty"><div class="empty-icon">⚠️</div>'+esc(e.message||'生成失败')+'</div>';
+    });
+}
+
+/* ================= 周期报告 ================= */
+function loadReports(){
+  const wrap=document.getElementById('reportsList');
+  if(!wrap)return;
+  const rf=document.getElementById('reportTargetFilter');
+  if(rf){
+    _refreshTargetSelects();
+    if(window._pendingReportTarget){rf.value=window._pendingReportTarget;window._pendingReportTarget=null;}
+  }
+  const tid=rf?rf.value:'';
+  wrap.innerHTML='<div class="empty"><div class="empty-icon">⏳</div>加载中…</div>';
+  _v2Fetch('/api/eval-reports?limit=16'+(tid?'&target_role_id='+tid:''))
+    .then(function(d){window._reports=d.reports||[];renderReports();})
+    .catch(function(e){
+      wrap.innerHTML='<div class="empty"><div class="empty-icon">⚠️</div>'+esc(e.message||'加载失败')+'</div>';
+    });
+}
+function renderReports(){
+  const wrap=document.getElementById('reportsList');
+  if(!wrap)return;
+  const reps=window._reports||[];
+  if(!reps.length){
+    wrap.innerHTML='<div class="empty"><div class="empty-icon">🗞️</div>暂无周期报告<br><span style="font-size:11px;color:var(--text-3);">到「岗位画像」生成快照后，这里汇总每次快照与上一次的差异</span></div>';
+    return;
+  }
+  wrap.innerHTML=reps.map(function(r,i){
+    const p=r.profile||{};
+    const sb=p.salary_band||{};
+    const diff=r.diff;
+    const skills=(p.skills||[]).slice(0,6).map(function(s){
+      return '<span class="badge badge-tag" style="margin:2px 4px 2px 0;">'+esc(String(s.skill||''))+' '+_pct(s.prevalence)+'</span>';
+    }).join('')||'<span style="color:var(--text-3);font-size:11px;">无技能数据</span>';
+    const diffLine=diff?'<div style="font-size:11.5px;margin-top:6px;'+(diff.significant?'color:var(--orange);font-weight:600;':'color:var(--text-2);')+'">'+(diff.significant?'⚠ ':'')+esc(String(diff.advice||''))+'</div>':'';
+    return '<div class="section" style="margin:0 0 10px;padding:14px 16px;">'
+      +'<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;">'
+        +'<div><b style="font-size:13px;">'+esc(String(p.keyword||''))+'</b> '
+          +'<span class="badge badge-tag">'+esc(String(p.city||'全国'))+'</span> '
+          +'<span class="badge badge-tag">'+esc(EVAL_CYCLE_LABELS[p.cycle_tag]||String(p.cycle_tag||'—'))+'</span> '
+          +'<span class="badge badge-tag">样本 '+esc(String(p.sample_size||0))+' 条</span></div>'
+        +'<div style="font-size:11px;color:var(--text-3);">'+esc(String(p.snapshot_at||''))+'</div>'
+      +'</div>'
+      +'<div style="font-size:11.5px;color:var(--text-2);margin-top:6px;">薪资带中位数：'
+        +((sb.lo_med!==null&&sb.lo_med!==undefined)?(esc(String(sb.lo_med))+' - '+esc(String(sb.hi_med))+'K'):'—')
+        +((p.fit_score!==null&&p.fit_score!==undefined)?' ｜ L3 契合度 '+esc(String(p.fit_score)):'')+'</div>'
+      +'<div style="margin-top:6px;">'+skills+'</div>'
+      +diffLine
+      +'<details style="margin-top:8px;"><summary style="cursor:pointer;font-size:11.5px;color:var(--accent-2);">查看完整报告（Markdown）</summary>'
+        +'<pre style="white-space:pre-wrap;font-size:11.5px;line-height:1.75;background:var(--bg-1);border:1px solid var(--border);border-radius:6px;padding:10px;margin-top:6px;max-height:320px;overflow:auto;font-family:var(--mono);">'+esc(String(r.report_markdown||''))+'</pre></details>'
+      +'<div style="margin-top:8px;display:flex;gap:6px;"><button class="btn btn-xs" onclick="exportReportMd('+i+')">导出 Markdown</button></div>'
+      +'</div>';
+  }).join('');
+}
+function exportReportMd(idx){
+  const r=(window._reports||[])[idx];
+  if(!r)return;
+  const p=r.profile||{};
+  const stamp=String(p.snapshot_at||'').replace(/[^0-9]/g,'').slice(0,12)||'report';
+  const fname='岗位画像报告_'+String(p.keyword||'target')+'_'+stamp+'.md';
+  const blob=new Blob([r.report_markdown||''],{type:'text/markdown;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download=fname;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(function(){URL.revokeObjectURL(a.href);},1000);
+  toast('已导出 Markdown 报告','success');
+}
+
+/* ================= 修复补齐：批量按钮文案 / 批量补JD评估 / 留痕入口 ================= */
+function updateBatchBtnLabel(jobs){
+  const btn=document.getElementById('btnBatchApply');
+  if(!btn)return;
+  const pend=(jobs||[]).filter(function(j){return (j.status||'pending')==='pending'&&j.job_url;});
+  if(!pend.length){btn.textContent='一键投递🗳️';return;}
+  let ok=0,low=0,un=0;
+  pend.forEach(function(j){
+    if(j.match_score===null||j.match_score===undefined){un++;return;}
+    if(Number(j.match_score)>=thresholdForJob(j))ok++;else low++;
+  });
+  if(un===pend.length){btn.textContent='一键投递：先评估（'+un+' 条未评估）';return;}
+  btn.textContent='一键投递：仅投达标 '+ok+' 条，低分 '+low+' 条'+(un?('，未评估 '+un+' 条'):'');
+}
+function fillJdAndScoreBatch(btn){
+  if(btn){btn.disabled=true;btn.textContent='补全JD中…';}
+  _v2Fetch('/api/jobs/fetch-details',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({mode:'empty',limit:20})})
+    .then(function(d){
+      const upd=(d&&d.updated)||0;
+      if(btn)btn.textContent='评估中…';
+      return _v2Fetch('/api/jobs/score-batch',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({limit:20})})
+        .then(function(s){return {upd:upd,scored:(s&&s.scored)||0,skipped:((s&&s.skipped)||[]).length};});
+    })
+    .then(function(r){
+      toast('补全 JD '+r.upd+' 条，评估 '+r.scored+' 条'+(r.skipped?('，跳过 '+r.skipped+' 条（缺 JD 或未建简历）'):''),'success',4200);
+      if(btn){btn.disabled=false;btn.textContent='补全JD并评估';}
+      if(typeof loadJobs==='function')loadJobs();
+      if(activeTab==='applications')loadApplications('');
+    })
+    .catch(function(e){
+      toast(e.message||'操作失败','error',3600);
+      if(btn){btn.disabled=false;btn.textContent='补全JD并评估';}
+    });
+}
+function goForcedRecords(){
+  switchTab('applications');
+  loadApplications('');
+  toast('带「强制投递」标记的行即留痕记录，悬停标记可看原因','info',3200);
+}
+
 </script>
 </body>
 </html>

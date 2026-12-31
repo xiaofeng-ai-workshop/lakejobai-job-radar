@@ -17,10 +17,19 @@ _local = threading.local()
 
 
 def get_db() -> sqlite3.Connection:
+    current_path = str(DB_PATH)
+    # 线程内连接与当前 DB_PATH 不一致（如测试切换临时库）时自动重建，避免串库
+    if getattr(_local, "conn", None) is not None and getattr(_local, "db_path", None) != current_path:
+        try:
+            _local.conn.close()
+        except Exception:
+            pass
+        _local.conn = None
     if not hasattr(_local, "conn") or _local.conn is None:
         DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-        _local.conn = sqlite3.connect(str(DB_PATH), check_same_thread=False)
+        _local.conn = sqlite3.connect(current_path, check_same_thread=False)
         _local.conn.row_factory = sqlite3.Row
+        _local.db_path = current_path
         # WAL: 允许一个写者 + 多个并发读者互不阻塞(Web 常驻写、CLI/脚本读报告不互锁)
         _local.conn.execute("PRAGMA journal_mode=WAL")
         # busy_timeout: 写冲突时短暂等待而非立即报 database is locked(P1 并发强化)
@@ -216,6 +225,88 @@ def init_db():
     """)
     db.execute("CREATE INDEX IF NOT EXISTS idx_companies_name ON companies(name COLLATE NOCASE)")
     db.execute("CREATE INDEX IF NOT EXISTS idx_companies_fetched_at ON companies(fetched_at)")
+
+    # ── V2 资产层：简历版本 / 目标岗位 / 岗位画像快照 ──
+    db.executescript("""
+        CREATE TABLE IF NOT EXISTS resumes (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL,
+            kind TEXT DEFAULT 'general',
+            target_role_id INTEGER,
+            file_path TEXT DEFAULT '',
+            file_type TEXT DEFAULT '',
+            text_content TEXT DEFAULT '',
+            text_hash TEXT DEFAULT '',
+            quality_score REAL,
+            quality_report_json TEXT DEFAULT '',
+            parent_resume_id INTEGER,
+            source_kind TEXT DEFAULT 'original',
+            is_default INTEGER DEFAULT 0,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE TABLE IF NOT EXISTS target_roles (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            keyword TEXT NOT NULL,
+            city TEXT DEFAULT '全国',
+            filters_json TEXT DEFAULT '{}',
+            resume_id INTEGER,
+            jd_text TEXT DEFAULT '',
+            jd_file_path TEXT DEFAULT '',
+            collect_enabled INTEGER DEFAULT 0,
+            collect_frequency TEXT DEFAULT 'daily',
+            collect_time TEXT DEFAULT '09:00',
+            eval_cycle TEXT DEFAULT 'weekly',
+            threshold_override INTEGER,
+            last_collect_at TIMESTAMP,
+            last_eval_at TIMESTAMP,
+            status TEXT DEFAULT 'active',
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        );
+
+        CREATE TABLE IF NOT EXISTS role_profiles (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            target_role_id INTEGER,
+            keyword TEXT,
+            city TEXT,
+            snapshot_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            cycle_tag TEXT DEFAULT '',
+            sample_size INTEGER DEFAULT 0,
+            low_sample INTEGER DEFAULT 0,
+            skills_json TEXT DEFAULT '[]',
+            salary_band_json TEXT DEFAULT '{}',
+            exp_dist_json TEXT DEFAULT '[]',
+            edu_dist_json TEXT DEFAULT '[]',
+            fit_score REAL,
+            fit_resume_id INTEGER,
+            fit_report_json TEXT DEFAULT '',
+            fit_cache_key TEXT DEFAULT ''
+        );
+    """)
+    db.execute("CREATE INDEX IF NOT EXISTS idx_role_profiles_target ON role_profiles(target_role_id, snapshot_at)")
+    db.execute("CREATE INDEX IF NOT EXISTS idx_resumes_target ON resumes(target_role_id)")
+
+    # 兼容旧库：applications 扩匹配/采集/强制投递列
+    app_columns = [
+        ("match_score", "REAL"),
+        ("match_breakdown_json", "TEXT DEFAULT ''"),
+        ("match_at", "TIMESTAMP"),
+        ("match_cache_key", "TEXT DEFAULT ''"),
+        ("resume_id", "INTEGER"),
+        ("force_applied", "INTEGER DEFAULT 0"),
+        ("force_reason", "TEXT DEFAULT ''"),
+        ("target_role_id", "INTEGER"),
+        ("collected_at", "TIMESTAMP"),
+        ("jd_keywords", "TEXT DEFAULT ''"),
+    ]
+    for col, col_def in app_columns:
+        try:
+            db.execute(f"ALTER TABLE applications ADD COLUMN {col} {col_def}")
+        except sqlite3.OperationalError:
+            pass
+
     # 默认设置
     defaults = {
         "greeting_template": "您好！看到贵司在招{job_title}，挺感兴趣的。PS：正在和你聊天的这个AI工具是我自己开发的——就当是我的技术名片了",
@@ -236,6 +327,12 @@ def init_db():
         "max_hr_inactive_days": "7",
         "filter_inactive_hr": "true",
         "dedup_company_by_default": "true",
+        # V2 匹配闸门与周期评估默认口径
+        "apply_threshold": "80",
+        "eval_cycle_default": "weekly",
+        "collect_frequency_default": "daily",
+        "collect_time_default": "09:00",
+        "force_apply_enabled": "true",
     }
     for k, v in defaults.items():
         db.execute("INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)", (k, v))
@@ -514,6 +611,14 @@ def clean_open_positions(raw):
 # ══════════════════════════════════════
 
 
+def _keywords_text(value) -> str:
+    """jd_keywords 列写库格式：列表 → JSON 数组文本；已是文本则原样保留。"""
+    if isinstance(value, (list, tuple)):
+        items = [str(v).strip() for v in value if str(v).strip()]
+        return json.dumps(items, ensure_ascii=False) if items else ""
+    return (value or "").strip()
+
+
 def add_application(job: dict) -> int:
     db = get_db()
     hr_active_days = job.get("hr_active_days")
@@ -523,8 +628,8 @@ def add_application(job: dict) -> int:
         """INSERT OR IGNORE INTO applications
            (job_title, company, salary, job_url, city, experience, education,
             hr_name, hr_title, description,
-            company_id, brand_name, hr_active_label, hr_active_days, search_kw)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+            company_id, brand_name, hr_active_label, hr_active_days, search_kw, jd_keywords)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
         (
             job.get("title", ""),
             job.get("company", ""),
@@ -541,6 +646,7 @@ def add_application(job: dict) -> int:
             job.get("hr_active_label", ""),
             hr_active_days,
             (job.get("search_kw") or "").strip(),
+            _keywords_text(job.get("jd_keywords")),
         ),
     )
     db.commit()
@@ -572,6 +678,8 @@ def get_application_by_url(url: str) -> Optional[dict]:
 
 def update_application_from_job(app_id: int, job: dict) -> Optional[dict]:
     """用本次搜索结果刷新已有岗位；空值不覆盖旧值。"""
+    if isinstance(job.get("jd_keywords"), (list, tuple)):
+        job = dict(job, jd_keywords=_keywords_text(job.get("jd_keywords")))
     fields = {
         "job_title": job.get("title", ""),
         "company": job.get("company", ""),
@@ -583,6 +691,7 @@ def update_application_from_job(app_id: int, job: dict) -> Optional[dict]:
         "hr_title": job.get("hr_title", ""),
         "hr_active_label": job.get("hr_active_label", ""),
         "description": job.get("description", ""),
+        "jd_keywords": job.get("jd_keywords", ""),
     }
     params = []
     assignments = []
@@ -1081,6 +1190,346 @@ def clear_all_conversations() -> int:
     db.execute("DELETE FROM conversations")
     db.commit()
     return conv_count
+
+
+# ══════════════════════════════════════
+#  V2 资产层：简历版本（resumes）
+# ══════════════════════════════════════
+
+RESUME_KINDS = ("general", "targeted")
+RESUME_SOURCE_KINDS = ("original", "optimized")
+COLLECT_FREQUENCIES = ("daily", "weekly", "biweekly", "monthly")
+EVAL_CYCLES = ("weekly", "biweekly", "monthly", "quarterly", "yearly")
+
+
+def create_resume(data: dict) -> int:
+    db = get_db()
+    cur = db.execute(
+        """INSERT INTO resumes
+           (name, kind, target_role_id, file_path, file_type, text_content, text_hash,
+            quality_score, quality_report_json, parent_resume_id, source_kind, is_default)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+        (
+            (data.get("name") or "未命名简历").strip(),
+            data.get("kind") or "general",
+            data.get("target_role_id"),
+            data.get("file_path") or "",
+            data.get("file_type") or "",
+            data.get("text_content") or "",
+            data.get("text_hash") or "",
+            data.get("quality_score"),
+            data.get("quality_report_json") or "",
+            data.get("parent_resume_id"),
+            data.get("source_kind") or "original",
+            1 if data.get("is_default") else 0,
+        ),
+    )
+    db.commit()
+    return cur.lastrowid
+
+
+def get_resume(resume_id: int) -> Optional[dict]:
+    return _row_to_dict(get_db().execute("SELECT * FROM resumes WHERE id=?", (resume_id,)).fetchone())
+
+
+def list_resumes(kind: Optional[str] = None, target_role_id: Optional[int] = None) -> List[dict]:
+    sql = "SELECT * FROM resumes WHERE 1=1"
+    params: List[Any] = []
+    if kind:
+        sql += " AND kind=?"
+        params.append(kind)
+    if target_role_id is not None:
+        sql += " AND target_role_id=?"
+        params.append(target_role_id)
+    sql += " ORDER BY is_default DESC, id DESC"
+    return _rows_to_list(get_db().execute(sql, params).fetchall())
+
+
+def update_resume(resume_id: int, fields: dict) -> Optional[dict]:
+    allowed = (
+        "name", "kind", "target_role_id", "file_path", "file_type",
+        "text_content", "text_hash", "quality_score", "quality_report_json",
+        "parent_resume_id", "source_kind", "is_default",
+    )
+    sets, params = [], []
+    for k in allowed:
+        if k in fields and fields[k] is not None:
+            sets.append(f"{k}=?")
+            params.append(fields[k])
+    if not sets:
+        return get_resume(resume_id)
+    sets.append("updated_at=CURRENT_TIMESTAMP")
+    params.append(resume_id)
+    db = get_db()
+    db.execute(f"UPDATE resumes SET {', '.join(sets)} WHERE id=?", params)
+    db.commit()
+    return get_resume(resume_id)
+
+
+def delete_resume(resume_id: int) -> bool:
+    db = get_db()
+    used = db.execute("SELECT COUNT(*) AS cnt FROM target_roles WHERE resume_id=?", (resume_id,)).fetchone()["cnt"]
+    if used:
+        raise ValueError("该简历已绑定目标岗位，请先解绑后再删除")
+    cur = db.execute("DELETE FROM resumes WHERE id=?", (resume_id,))
+    db.commit()
+    return cur.rowcount > 0
+
+
+def set_default_resume(resume_id: int) -> Optional[dict]:
+    db = get_db()
+    db.execute("UPDATE resumes SET is_default=0 WHERE kind='general'")
+    db.execute("UPDATE resumes SET is_default=1, updated_at=CURRENT_TIMESTAMP WHERE id=?", (resume_id,))
+    db.commit()
+    return get_resume(resume_id)
+
+
+def get_default_resume() -> Optional[dict]:
+    db = get_db()
+    row = db.execute("SELECT * FROM resumes WHERE is_default=1 ORDER BY id DESC LIMIT 1").fetchone()
+    if row:
+        return dict(row)
+    row = db.execute("SELECT * FROM resumes ORDER BY id DESC LIMIT 1").fetchone()
+    return dict(row) if row else None
+
+
+def resume_stats() -> dict:
+    """「我的简历」四项统计，口径见方案 §3.1。"""
+    db = get_db()
+    optimized_count = db.execute(
+        "SELECT COUNT(*) AS cnt FROM resumes WHERE source_kind='optimized'"
+    ).fetchone()["cnt"]
+
+    rows = db.execute(
+        """SELECT r.quality_score AS new_score, p.quality_score AS old_score
+           FROM resumes r JOIN resumes p ON r.parent_resume_id = p.id
+           WHERE r.quality_score IS NOT NULL"""
+    ).fetchall()
+    deltas = [r["new_score"] - r["old_score"] for r in rows if r["old_score"] is not None]
+    new_scores = [r["new_score"] for r in rows]
+    avg_delta = round(sum(deltas) / len(deltas), 1) if deltas else 0.0
+    avg_optimized = round(sum(new_scores) / len(new_scores), 1) if new_scores else 0.0
+
+    global_threshold = int(get_setting("apply_threshold", "80") or 80)
+    scored = db.execute(
+        """SELECT a.match_score AS score, t.threshold_override AS override
+           FROM applications a LEFT JOIN target_roles t ON a.target_role_id = t.id
+           WHERE a.match_score IS NOT NULL"""
+    ).fetchall()
+    high = sum(
+        1 for r in scored
+        if r["score"] >= (r["override"] if r["override"] is not None else global_threshold)
+    )
+    high_ratio = round(high / len(scored), 2) if scored else 0.0
+    return {
+        "optimized_count": optimized_count,
+        "avg_quality_delta": avg_delta,
+        "avg_optimized_score": avg_optimized,
+        "high_match_ratio": high_ratio,
+        "scored_count": len(scored),
+        "threshold": global_threshold,
+    }
+
+
+# ══════════════════════════════════════
+#  V2 资产层：目标岗位（target_roles）
+# ══════════════════════════════════════
+
+
+def create_target_role(data: dict) -> int:
+    db = get_db()
+    cur = db.execute(
+        """INSERT INTO target_roles
+           (keyword, city, filters_json, resume_id, jd_text, jd_file_path,
+            collect_enabled, collect_frequency, collect_time, eval_cycle,
+            threshold_override, status)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+        (
+            (data.get("keyword") or "").strip(),
+            data.get("city") or "全国",
+            data.get("filters_json") or "{}",
+            data.get("resume_id"),
+            data.get("jd_text") or "",
+            data.get("jd_file_path") or "",
+            1 if data.get("collect_enabled") else 0,
+            data.get("collect_frequency") or get_setting("collect_frequency_default", "daily"),
+            data.get("collect_time") or get_setting("collect_time_default", "09:00"),
+            data.get("eval_cycle") or get_setting("eval_cycle_default", "weekly"),
+            data.get("threshold_override"),
+            data.get("status") or "active",
+        ),
+    )
+    db.commit()
+    return cur.lastrowid
+
+
+def get_target_role(target_id: int) -> Optional[dict]:
+    return _row_to_dict(get_db().execute("SELECT * FROM target_roles WHERE id=?", (target_id,)).fetchone())
+
+
+def list_target_roles() -> List[dict]:
+    return _rows_to_list(get_db().execute("SELECT * FROM target_roles ORDER BY id DESC").fetchall())
+
+
+def update_target_role(target_id: int, fields: dict) -> Optional[dict]:
+    allowed = (
+        "keyword", "city", "filters_json", "resume_id", "jd_text", "jd_file_path",
+        "collect_enabled", "collect_frequency", "collect_time", "eval_cycle",
+        "threshold_override", "last_collect_at", "last_eval_at", "status",
+    )
+    sets, params = [], []
+    for k in allowed:
+        if k in fields:
+            sets.append(f"{k}=?")
+            params.append(fields[k])
+    if not sets:
+        return get_target_role(target_id)
+    sets.append("updated_at=CURRENT_TIMESTAMP")
+    params.append(target_id)
+    db = get_db()
+    db.execute(f"UPDATE target_roles SET {', '.join(sets)} WHERE id=?", params)
+    db.commit()
+    return get_target_role(target_id)
+
+
+def delete_target_role(target_id: int) -> bool:
+    db = get_db()
+    cur = db.execute("DELETE FROM target_roles WHERE id=?", (target_id,))
+    db.commit()
+    return cur.rowcount > 0
+
+
+def get_apply_threshold(target_role_id: Optional[int] = None) -> int:
+    """全局门槛，目标级 threshold_override 优先。"""
+    global_threshold = int(get_setting("apply_threshold", "80") or 80)
+    if target_role_id:
+        role = get_target_role(target_role_id)
+        if role and role.get("threshold_override") is not None:
+            return int(role["threshold_override"])
+    return global_threshold
+
+
+def set_target_resume(target_id: int, resume_id: Optional[int]) -> Optional[dict]:
+    return update_target_role(target_id, {"resume_id": resume_id})
+
+
+# ══════════════════════════════════════
+#  V2 画像层：岗位画像快照（role_profiles）
+# ══════════════════════════════════════
+
+
+def add_profile_snapshot(data: dict) -> int:
+    db = get_db()
+    cur = db.execute(
+        """INSERT INTO role_profiles
+           (target_role_id, keyword, city, cycle_tag, sample_size, low_sample, skills_json,
+            salary_band_json, exp_dist_json, edu_dist_json, fit_score, fit_resume_id,
+            fit_report_json, fit_cache_key)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+        (
+            data.get("target_role_id"),
+            data.get("keyword") or "",
+            data.get("city") or "",
+            data.get("cycle_tag") or "",
+            int(data.get("sample_size") or 0),
+            1 if data.get("low_sample") else 0,
+            data.get("skills_json") or "[]",
+            data.get("salary_band_json") or "{}",
+            data.get("exp_dist_json") or "[]",
+            data.get("edu_dist_json") or "[]",
+            data.get("fit_score"),
+            data.get("fit_resume_id"),
+            data.get("fit_report_json") or "",
+            data.get("fit_cache_key") or "",
+        ),
+    )
+    db.commit()
+    return cur.lastrowid
+
+
+def get_profile(profile_id: int) -> Optional[dict]:
+    return _row_to_dict(get_db().execute("SELECT * FROM role_profiles WHERE id=?", (profile_id,)).fetchone())
+
+
+def list_profiles(target_role_id: Optional[int] = None, limit: int = 50) -> List[dict]:
+    if target_role_id is not None:
+        rows = get_db().execute(
+            "SELECT * FROM role_profiles WHERE target_role_id=? ORDER BY snapshot_at DESC, id DESC LIMIT ?",
+            (target_role_id, limit),
+        ).fetchall()
+    else:
+        rows = get_db().execute(
+            "SELECT * FROM role_profiles ORDER BY snapshot_at DESC, id DESC LIMIT ?", (limit,)
+        ).fetchall()
+    return _rows_to_list(rows)
+
+
+def update_profile_fit(profile_id: int, fit_score: float, fit_resume_id: int,
+                       fit_report_json: str, fit_cache_key: str) -> Optional[dict]:
+    db = get_db()
+    db.execute(
+        """UPDATE role_profiles SET fit_score=?, fit_resume_id=?, fit_report_json=?, fit_cache_key=?
+           WHERE id=?""",
+        (fit_score, fit_resume_id, fit_report_json, fit_cache_key, profile_id),
+    )
+    db.commit()
+    return get_profile(profile_id)
+
+
+def get_latest_profile(target_role_id: int, exclude_id: Optional[int] = None) -> Optional[dict]:
+    sql = "SELECT * FROM role_profiles WHERE target_role_id=?"
+    params: List[Any] = [target_role_id]
+    if exclude_id is not None:
+        sql += " AND id<>?"
+        params.append(exclude_id)
+    sql += " ORDER BY snapshot_at DESC, id DESC LIMIT 1"
+    return _row_to_dict(get_db().execute(sql, params).fetchone())
+
+
+# ══════════════════════════════════════
+#  V2 决策层：岗位匹配分与投递留痕
+# ══════════════════════════════════════
+
+
+def set_application_match(app_id: int, score: float, breakdown_json: str, cache_key: str,
+                          resume_id: Optional[int], target_role_id: Optional[int] = None) -> Optional[dict]:
+    db = get_db()
+    if target_role_id is not None:
+        db.execute(
+            """UPDATE applications SET match_score=?, match_breakdown_json=?, match_cache_key=?,
+               resume_id=?, target_role_id=?, match_at=CURRENT_TIMESTAMP, updated_at=CURRENT_TIMESTAMP
+               WHERE id=?""",
+            (score, breakdown_json, cache_key, resume_id, target_role_id, app_id),
+        )
+    else:
+        db.execute(
+            """UPDATE applications SET match_score=?, match_breakdown_json=?, match_cache_key=?,
+               resume_id=?, match_at=CURRENT_TIMESTAMP, updated_at=CURRENT_TIMESTAMP WHERE id=?""",
+            (score, breakdown_json, cache_key, resume_id, app_id),
+        )
+    db.commit()
+    return get_application(app_id)
+
+
+def mark_force_applied(app_id: int, reason: str) -> Optional[dict]:
+    db = get_db()
+    db.execute(
+        "UPDATE applications SET force_applied=1, force_reason=?, updated_at=CURRENT_TIMESTAMP WHERE id=?",
+        ((reason or "").strip()[:200], app_id),
+    )
+    db.commit()
+    return get_application(app_id)
+
+
+def mark_collected(app_id: int, target_role_id: Optional[int]) -> Optional[dict]:
+    db = get_db()
+    db.execute(
+        """UPDATE applications SET target_role_id=COALESCE(?, target_role_id),
+           collected_at=CURRENT_TIMESTAMP, updated_at=CURRENT_TIMESTAMP WHERE id=?""",
+        (target_role_id, app_id),
+    )
+    db.commit()
+    return get_application(app_id)
 
 
 # 启动时初始化

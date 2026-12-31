@@ -19,6 +19,8 @@
 | `10-user-manual/cli-batch.v1.0.md` | guide | 已生效 | `10-user-manual/cli-batch.v1.0.md` |
 | `10-user-manual/contributing.v1.0.md` | guide | 已生效 | `10-user-manual/contributing.v1.0.md` |
 | `10-user-manual/web-console.v1.0.md` | guide | 已生效 | `10-user-manual/web-console.v1.0.md` |
+| `20-design/_template.md` | design | 草稿 | `20-design/xxx.v1.0.md` |
+| `20-design/product-vision.v1.0.md` | design | 待拍板 | `20-design/product-vision.v1.0.md` |
 | `30-spec/_template.md` | spec | 草稿 | `30-spec/xxx.v1.0.md` |
 | `30-spec/adr-0001-browser-singleton-web.v1.0.md` | spec | 已生效 | `30-spec/adr-0001-browser-singleton-web.v1.0.md` |
 | `30-spec/adr-0002-capability-registry-single-source.v1.0.md` | spec | 已生效 | `30-spec/adr-0002-capability-registry-single-source.v1.0.md` |
@@ -29,14 +31,18 @@
 | `30-spec/capability-matrix.v1.0.md` | spec | 已生效 | `30-spec/capability-matrix.v1.0.md` |
 | `30-spec/doc-governance.v1.0.md` | spec | 已生效 | `30-spec/doc-governance.v1.0.md` |
 | `30-spec/filter-rules.v1.0.md` | spec | 已生效 | `30-spec/filter-rules.v1.0.md` |
+| `30-spec/jd-split-and-scenario-tech-route.v1.0.md` | spec | 已生效 | `30-spec/jd-split-and-scenario-tech-route.v1.0.md` |
 | `40-requirement/_template.md` | requirement | 草稿 | `40-requirement/xxx.v1.0.md` |
 | `40-requirement/resume-profile-match-prd.v1.0.md` | requirement | 待拍板 | `40-requirement/resume-profile-match-prd.v1.0.md` |
+| `40-requirement/web-capability-completion-prd.v1.0.md` | requirement | 已生效 | `40-requirement/web-capability-completion-prd.v1.0.md` |
 | `50-solution/_template.md` | solution | 草稿 | `50-solution/xxx.v1.0.md` |
 | `50-solution/llm-analysis-upgrade.v1.0.md` | solution | 待拍板 | `50-solution/llm-analysis-upgrade.v1.0.md` |
 | `50-solution/resume-profile-match-trd.v1.0.md` | solution | 待拍板 | `50-solution/resume-profile-match-trd.v1.0.md` |
 | `50-solution/terminal-capability-matrix-page.v1.0.md` | solution | 待拍板 | `50-solution/terminal-capability-matrix-page.v1.0.md` |
+| `50-solution/web-capability-completion.v1.0.md` | solution | 已生效 | `50-solution/web-capability-completion.v1.0.md` |
 | `60-task/_template.md` | task | 草稿 | `60-task/xxx.v1.0.md` |
 | `60-task/terminal-capability-matrix-page-tasks.v1.0.md` | task | 待拍板 | `60-task/terminal-capability-matrix-page-tasks.v1.0.md` |
+| `60-task/web-capability-completion-tasks.v1.0.md` | task | 已生效 | `60-task/web-capability-completion-tasks.v1.0.md` |
 | `90-changelog.md` | meta | 已生效 | `90-changelog.md` |
 | `glossary.md` | guide | 已生效 | `glossary.md` |
 

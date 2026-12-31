@@ -10,13 +10,179 @@ supersedes:
 
 > 状态：✅ 已生效
 > 创建时间：2026-09-11
-> 更新时间：2026-12-30
+> 更新时间：2026-12-31
 > 关联规范：`DOC-GOVERNANCE.md` 指向的项目适配层；通用细则按 `doc-governance` skill 的 `SKILL.md` 路由表读取。
 
 
 > 合并来源：`CHANGELOG.md`（版本发布日志 v4.0–v4.2）
 > 　　　+ `CHANGES.md`（fork 优化变更 7 节：去重/翻页/公司信息/HR活跃/UI/CLI/DB）
 > §5.4 文档归树合并（2026-09-11）
+
+---
+
+## 2026-12-31 — 详情页 DOM 实机核对：选择器与 HR 抽取按真实页面修正
+
+### 改动
+
+- **实机核对**：登录态复制 profile 离线打开真实详情页（临时目录，不干扰 Web 控制台的浏览器），确认结构：`h3 职位描述` → `ul.job-keyword-list li`（技能标签）→ `div.job-sec-text`（JD 正文）→ `.job-boss-info`（`h2.name` 姓名 + `span.boss-active-time` 活跃 + `.boss-info-attr` = `公司名 · 头衔`）；公司介绍区也带 `.job-sec-text`（且有 `fold-text`）
+- **`_JD_BLOCK_JS`**：正文选择器加「排除 `.job-detail-company` / `.fold-text`」；标签候选去掉 `.job-tags`（福利标签：员工旅游/带薪年假等，不能当技能标签）；保留 `.job-keyword-list li` 等
+- **`_HR_INFO_JS`（新增类常量）**：HR 抽取从行扫描改为 `.job-boss-info` 区块优先（`h2.name` 只取文本节点、`.boss-info-attr` 按 `·` 切出头衔），旧页面行扫描仅作兜底（要求整行精确匹配，不再 `in` 匹配把含 HR 的正文行当标题）；修复「`.boss-info-attr` 长度 ≤15 时把 `公司名 · hr` 当姓名」的错位
+- **正文标题口径**：`clean_jd_text` / `extract_jd_from_lines` 只丢与页面区块名重复的「职位描述」行；「岗位职责：」「任职要求：」等小节标题保留（`_PAGE_TITLE_HEADINGS` 与旧数据标签判定用的 `_HEADING_ONLY` 分开）
+- **行兜底去标签**：选择器失效走行规则时，正文按标签集合剔除夹在「职位描述」与「岗位职责：」之间的标签整行
+- **文档**：技术梳理文档 §1.2 第 3/4 行、§2.3 规则与示例、新增 §2.6 实机核对记录（含端到端结果表）、§7 改动表、§8 缺口表、§9 验收数字；方案文档 JD 拆分口径补选择器已核对
+
+### 验证
+
+- 真实详情页端到端 `fetch_detail`：`jd_text` 345 字（以「岗位职责：」开头、含「任职要求：」，无标签行/HR 行/活跃状态/公司介绍/竞争力分析/安全提示），`jd_keywords` = 页面 4 个标签，`hr_name` / `hr_title=hr` / `hr_active_label=刚刚活跃`（天数 0）
+- 离线用实机保存的 HTML 复验选择器：`.job-sec-text` 命中 2 个（正文 + 公司介绍 fold-text，已排除）；`.job-keyword-list li` 命中 4 个
+- `tests/test_jd_split.py` 新增 2 例（行兜底去标签行、真实 DOM 类名守护）→ 13 例；全量 `pytest -q` 92 passed / 6 skipped；文档门禁 FAIL 0
+
+---
+
+## 2026-12-31 — 旧数据回洗：旧 JD 清尾 + 补 `jd_keywords`
+
+### 改动
+
+- **回洗函数**：`core/jd_text.py` 新增 `clean_legacy_jd`（旧 `description` 按「头部标签行 + 正文 + 尾部 HR/猎头残留」拆分）：`_strip_legacy_tail` 从末尾「·」/活跃状态/资质行向左裁掉 `姓名 / 刚刚活跃 / 公司 / · / 职位`、猎头 `认证资质 / 人力资源服务许可证 / 姓名 / 公司 / · / 猎头顾问`、`在线` 尾与拆行姓名；`_looks_like_tag` 剥离头部标签（拒绝带虚词/标点/编号/标题的短句）；关键词标签优先、无标签时词典兜底；整条只有标签无正文时保留原 `description`
+- **清洗规则修正**：`clean_jd_text` 起点定位只认头部 ≤ 6 行内且上方无正文长行的短标题（修复正文中段出现「职位要求：」把前文截掉的丢字）；标题集合补 `工作职责` 等，停词补 `认证资质` / `人力资源服务许可证` / `劳务派遣经营许可证`，`_compact` 加 NFKC 归一以匹配页面康熙部首替代表记
+- **回洗脚本**：新增 `scripts/clean-legacy-jd.py`（默认预览；`--apply` 写库前用 SQLite backup API 备份为 `<db>.bak-<YYYYmmdd-HHMMSS>.db`；已有 `jd_keywords` 默认跳过保证幂等；`--force` 重跑；只改 `description` 与 `jd_keywords` 两列，不动打分/简历/缓存）
+- **真实库执行**：`.boss_profile/boss_state.db` 有正文的旧岗位 353 条全部处理；`description` 改写 352 条、`jd_keywords` 写入 350 条（3 条正文过短且无词典命中，1 条仅标签无正文保留原 `description`）；正文尾部残留 0；重复执行变更 0
+- **文档**：技术梳理文档 §1.2 增第 18 项「旧数据回洗」、§2.3 规则更新、新增 §2.5 回洗口径与执行结果、方案文档 JD 拆分口径与 changelog 同步
+
+### 验证
+
+- `tests/test_jd_legacy_clean.py` 新增 8 例；`tests/test_jd_split.py` 11 例未回退
+- 真实库回洗后抽检：`356` / `7` / `340` / `343` 正文无 HR 尾、关键词为 JSON 数组；全库无「刚刚活跃 / · / 认证资质 / 猎头顾问」残留
+- 备份：`.boss_profile/boss_state.bak-20261231-134835.db`（回洗前快照，回滚可直接用该文件替换）
+
+---
+
+## 2026-12-31 — JD 正文/技能标签拆分入库 + 四场景技术梳理文档
+
+### 改动
+
+- **JD 拆分（新抓生效）**：新增 `core/jd_text.py`（`clean_jd_text` 停词清洗、`extract_jd_from_lines` 行兜底、`normalize_keywords` / `fallback_keywords` / `finalize_keywords` / `parse_keywords` / `keywords_json`）；`boss_firefox.fetch_detail` 改为「区块选择器优先（`_JD_BLOCK_JS`）+ 行规则兜底」，返回 `jd_text` 与 `jd_keywords`，`description` 只存清洗后的正文；停词由 4 个扩到 23 个（公司介绍/工作地址/相似职位/招聘者等尾部区块）
+- **落库**：`applications` 增列 `jd_keywords TEXT DEFAULT ''`（兼容迁移，JSON 数组文本）；`add_application` / `update_application_from_job` 支持列表转 JSON、空值不覆盖旧值；采集补 JD（`web/target_jobs.py`）与补 JD 路由（`web/routers/jobs.py`）同步回写
+- **消费**：`core/matcher.py` 新增 `jd_hash(正文, 技能标签)`，`compute_match_breakdown` 有标签时在提示词加「技能标签」一行；L2 缓存 key 改用 `jd_hash`（标签变化即失效），`web/target_jobs.py` 与 `web/routers/resumes.py` 同步；`core/analyze.analyze_market` 技能词频并入 `jd_keywords`（同岗位去重；词典外标签归「招聘标签」类）
+- **文档**：新增 `docs/30-spec/jd-split-and-scenario-tech-route.v1.0.md`（技术清单：是否用分词、各技术用在哪/何时触发/代码位置；JD 拆分规则与示例；四场景 Mermaid 技术路线 + LLM 输入示例 + 不发送内容；已知缺口与验收判据）；方案文档补 JD 拆分口径与交叉链接
+
+### 验证
+
+- `pytest -q` → 82 passed, 6 skipped（新增 `tests/test_jd_split.py` 11 例：清洗/停词、关键词归一与兜底、假页面 fetch_detail、库迁移与不覆盖、L2 提示词与缓存键、画像词频合并）
+- `ruff check core/jd_text.py core/matcher.py web/target_jobs.py web/routers/resumes.py web/routers/jobs.py tests/test_jd_split.py` 全过（`core/analyze.py` 4 条、`boss_state.py` 既有历史告警未动）
+- `scripts/check-docs.py` FAIL 0 项
+- 历史数据口径：只对新抓/补抓生效，旧岗位不回洗；真实详情页 DOM 类名待授权实机核对（取不到时自动退回行规则 + 词典兜底）
+
+---
+
+## 2026-12-31 — 复盘修复：封堵闸门绕过、打通 JD→打分/画像链路、补齐页面缩水
+
+### 改动
+
+- **闸门覆盖翻页投递**：`boss_automation.scan_and_apply_all_pages` 新增 `gate` / `on_scanned` 回调参数（默认不传保持兼容）；`POST /api/jobs/scan-and-apply` 注入入库回调与 `verify_apply_gate` 校验，被拦截计入 `total_blocked` 并回传 `blocked` 明细；前端「翻5页」结果条展示拦截数
+- **JD 链路打通**：`collect_target` 入库后对空 JD 岗位先补抓详情（上限 15 条）再打分，返回 `jd_filled`；前端「评估匹配分」遇缺 JD 自动调 `/api/jobs/fetch-details` 再重评；岗位列表新增「评估/复评」与「补全JD并评估」（补 JD + `score-batch`）按钮
+- **画像按城市聚合**：`analyze_market` 新增 `city` 参数（空/「全国」不过滤；过滤后无样本抛明确错误）；`build_snapshot` 传入目标城市
+- **登录失效暂停**：`collect_target` 识别 `last_search_issue` 的登录/安全验证/限流关键词后暂停该目标（`collect_enabled=0`）并返回 `login_required`，手动采集返回 400 提示重登
+- **页面缩水补齐**：我的简历加搜索框、五个筛选标签、匹配分列（该简历评估过的岗位最高 L2 分，`GET /api/resumes` 新增 `best_match_score`）、查看弹窗与导出（新增 `GET /api/resumes/{id}` 与 `/download`）；简历管理加能力横幅、三步步骤条、字数上限提示；搜索页批量按钮文案改为「仅投达标 N 条，低分 M 条」；设置页加留痕查看入口
+- 方案流程 B 与 PRD 验收口径对齐实现（采集先补 JD 再打分；闸门覆盖 `scan-and-apply`）
+
+### 验证
+
+- `pytest -q` → 71 passed, 6 skipped（新增 `tests/test_web_v2_fixes.py` 6 例：闸门覆盖、补 JD 打分、城市过滤、登录暂停、简历详情/下载/最高分）
+- 隔离实例无头 Firefox 冒烟 25/25 项通过、无控制台报错；原型重建后 49/49 通过
+- `ruff check web/` All checks passed（`core/analyze.py` 4 条为既有历史告警）；`check-docs.py` FAIL 0 项
+
+---
+
+## 2026-12-31 — 原型改为以落地页为底本（真实页面脚本 + 演示数据垫片）
+
+### 改动
+
+- `.tmp/prototype/`（不入库）：`build_prototype.py` 重写，底本由手写演示标记改为已落地的 `web/static/dashboard.html`，原样保留真实 DOM 与脚本；新增 `proto_mock.js` 拦截 `/api/*` 与 WebSocket 返回演示数据（写操作只改内存演示库），`proto_overlay.js` 提供工具条、改动清单、标签/说明与引导浮层
+- 改动清单与 12 步引导按落地实际重写，底部列出 2 条「设计稿 → 落地差异」（一键投递文案未改、设置页简历摘要未做入口）；能力对比内嵌 `core/capabilities.py` 实时派生的 16 条能力
+- 联调修复 2 个页面显示缺陷：`我的简历` 三项统计卡由 `setVal`（对 `div` 无效）改为写 `textContent`；搜索页岗位卡片在简历名称缓存未加载时补拉一次并重绘，避免显示 `#id`
+
+### 验证
+
+- 原型无头 Firefox 冒烟 49/49 项通过、无控制台报错（隔离演示数据，未触发真实采集）；`pytest -q` → 65 passed, 6 skipped；`ruff check web/` 全过；`check-docs.py` FAIL 0 项
+
+---
+
+## 2026-12-31 — Web 端核心能力补齐落地（简历资产 · 匹配闸门 · 目标岗位周期采集 · 画像与周期报告）
+
+### 改动
+
+- 数据层 `boss_state.py`：新增 `resumes` / `target_roles` / `role_profiles` 三表，`applications` 扩匹配分/四维明细/绑定简历/强制投递/采集时间列（旧库自动兼容迁移）；默认设置增投递门槛 80、采集频率每日 09:00、评估周期每周、强制投递开关
+- 新增 `core/resume_files.py`（附件白名单 PDF/DOCX/TXT 与解析）、`core/matcher.py`（L1 简历质量分 / L2 单 JD 四维加权匹配 / L3 方向契合度，内容哈希缓存）、`core/profile.py`（画像快照与相邻差异对比）、`core/scheduler.py`（三态窗口调度纯函数，宽限期 60 分钟 = 停机不补跑）
+- 新增 `web/target_jobs.py`（采集入库后只打分不投递、复评与画像评估）、`web/scheduler.py`（进程内串行调度，忙时跳过本轮）、`web/gate.py`（服务端投递闸门：未评估/低于门槛拦截、强制投递需原因且受开关约束并留痕）
+- 路由：新增 `web/routers/resumes.py` / `targets.py` / `profiles.py`；`apply.py` 单投与批量投递接入闸门；`jobs.py` 搜索结果补匹配分与四维明细字段；`settings.py` 暴露 V2 设置项
+- 页面 `web/static/dashboard.html`：侧栏新增简历管理 / 目标岗位 / 岗位画像 / 周期报告；简历管理三页签（通用优化 / 定向优化 / 我的简历）与双栏；目标岗位页（含「存为目标岗位」与编辑/启停/立即采集一次/复评/生成快照/周期报告）；岗位搜索页匹配分徽章、四维明细与低分「定向优化 / 强制投递」；岗位列表增「匹配分 + 绑定简历」两列与强制投递留痕标记；岗位画像页与周期报告页（导出 Markdown）；设置页「投递策略与周期评估」区块；强制投递按钮随开关隐藏
+- 能力注册表 `core/capabilities.py` 由 12 条增至 16 条（新增 `resume_studio` / `profile_eval` / `apply_gate` / `target_roles`），`docs/30-spec/capability-matrix.v1.0.md` 按注册表重生成，能力对比页体现本批增量
+- PRD / 方案 / 任务清单 T0–T8 状态翻为 ✅ 已生效；`docs/60-task/web-capability-completion-tasks.v1.0.md` 追加验收记录
+
+### 验证
+
+- `pytest -q` → 65 passed, 6 skipped；`ruff check web/` 全过；`python scripts/check-docs.py --root . --docs docs` FAIL 0
+- 隔离实例（临时库 + 无头 Firefox）页面冒烟 48/48 项通过、无控制台报错；未触碰真实数据、未触发真实采集
+
+---
+
+## 2026-12-30 — 按评审清单补齐方案、任务表与原型改动引导浮层
+
+### 改动
+
+- PRD / 方案 / 任务表补齐评审缺口：采集授权与忙时跳过（停机不补跑）、采集后只打分入队不自动投递、目标主键统一 `target_role_id`、L2 四维加权合成（30/30/25/15）、四项统计与采集频率档位、JD 附件独立端点、强制投递开关关闭行为、能力矩阵同步
+- 方案新增 §5.4 岗位列表页并顺延后续小节；任务表 T0–T8 同步口径，`docs/glossary.md` 补 `L1/L2/L3`、`ATS`、`quality_delta`、`force_refresh`、`target_role_id` 等词条；愿景测试数改为不固化数值
+- 原型基于现有 `dashboard.html` 重生成：导航/清单顺序与方案一致、岗位列表补「绑定简历」列、统计卡口径自洽、新增「存为目标岗位」配置弹窗与频率档位，并加**改动引导浮层**（自动切页、高亮元素、逐项说明改动与原因，仅原型演示层不落地）
+
+### 验证
+
+- 文档门禁 FAIL 0 项；原型导航与页面、改动清单与引导步骤一一对应；脚本语法通过；未改实现代码、未触发真实采集
+
+---
+
+## 2026-12-30 — 建立产品愿景并按现有页面重做带改动标注的原型
+
+### 改动
+
+- 新增 `20-design/product-vision.v1.0.md`：明确本产品「个人账号岗位雷达 + 投递决策闭环」定位，从「能投」升级到「投得准 / 简历资产化 / 市场可观测」，定义目标指标、产品原则、V1–V4 路线与明确不做清单（不照搬通用简历站功能）
+- PRD 与方案补关联愿景；方案 §5 明确「在现有 `dashboard.html` 上做增量扩展，沿用现有深色主题、侧栏与组件样式」，参考界面只借鉴信息组织与度量口径
+- 原型重做：以真实 `dashboard.html` 为底本保留 6 项原导航与全部原页面，新增 4 项导航与 4 个页面，在现有页面上逐处标注「新增 / 改动 / 沿用」，顶部工具条可切换标注显隐并查看 12 项改动清单
+
+### 验证
+
+- 文档门禁 FAIL 0 项；原型 10 个导航项与 10 个 tab 一一对应、改动清单 12 条、无真实 API 调用、脚本语法通过
+- 本批仅文档与原型，未改实现代码、未触发真实采集
+
+---
+
+## 2026-12-30 — 借鉴参考界面完善匹配模型与页面原型（方案补充，版本不动）
+
+### 改动
+
+- `40-requirement/web-capability-completion-prd.v1.0.md`、`50-solution/web-capability-completion.v1.0.md`、`60-task/web-capability-completion-tasks.v1.0.md` 就地补充：三层评分（L1 简历质量分 / L2 单 JD 匹配分 / L3 方向画像契合分）、四维匹配明细（岗位关键词 / 相关经历 / 必备技能 / 优先条件）、定向优化双向文本+附件输入、通用/定向/我的简历三页签与统计看板口径
+- 方案新增 §3.1 匹配模型；数据模型补 `quality_score` / `parent_resume_id` / `source_kind` / `match_breakdown_json` / `jd_text` / `jd_file_path`；接口补 `GET /api/resumes/stats` 与 `optimize` 双模式参数
+- 追加可交互高保真原型（`.tmp/prototype/web-capability-prototype.html`，不入库），覆盖三页签、目标岗位、搜索闸门、画像与周期报告
+
+### 验证
+
+- 文档门禁 FAIL 0 项、页面脚本语法通过；本批仅文档与原型，未改实现代码、未触发真实采集
+
+---
+
+## 2026-12-30 — Web 端核心能力补齐方案与任务清单落盘（⏳ 待拍板）
+
+### 改动
+
+- 新增 `40-requirement/web-capability-completion-prd.v1.0.md`：Web 端能力补齐总 PRD，固化已拍板决策（单 JD 分做投递闸门 + 画像分做方向选型、默认 80 分、多简历版本 + 每目标上传附件简历、Web 进程内定时采集、默认每周且五档可配置）、FR1–FR7 与验收口径
+- 新增 `50-solution/web-capability-completion.v1.0.md`：细致方案，含三层架构、端到端流程 A/B/C、岗位状态机、逐页界面体现、数据模型、接口契约、附件隐私边界、预期效果与风险缓解
+- 新增 `60-task/web-capability-completion-tasks.v1.0.md`：T0–T8 任务清单（内容 / 完成标准 / 验证标准三列），明确采集红线与验收方式
+- 既有 `40-requirement/resume-profile-match-prd.v1.0.md` 与 `50-solution/resume-profile-match-trd.v1.0.md` 补充关联说明，指向新总方案；两份仍为 ⏳ 待拍板，原 CLI 版选项 A 不再单独实施
+
+### 验证
+
+- 文档门禁 `python scripts/check-docs.py --root . --docs docs`：FAIL 0 项，看板已刷新
+- 本批仅文档，未改动实现代码、未触发真实采集
 
 ---
 

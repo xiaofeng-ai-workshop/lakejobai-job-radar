@@ -10,6 +10,7 @@ supersedes:
 > 创建时间：2026-12-30
 > 更新时间：2026-12-30
 > 关联规范：`DOC-GOVERNANCE.md` 指向的项目适配层；通用细则按 `doc-governance` skill 的 `SKILL.md` 路由表读取。
+> 关联扩展：本 PRD 的「简历 ↔ 岗位画像」口径已纳入 [PRD — Web 端核心能力补齐](web-capability-completion-prd.v1.0.md) 与 [方案 — Web 端核心能力补齐](../50-solution/web-capability-completion.v1.0.md)，按 Web 优先落地；原 CLI 版选项 A 不再单独实施。
 
 > ⚠️ **本文件为「未落地方案」**，仅供 review 与规划参考，**不反映当前已交付能力**。
 > 架构重组 §5.4 文档归树（2026-09-11）后，规划类文档统一进 `docs/40-requirement/`；本文件加此横幅以避免与已交付文档混淆。

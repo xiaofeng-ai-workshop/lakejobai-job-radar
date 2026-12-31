@@ -1,7 +1,7 @@
 """P0 验证：核心注册表与配置单测。
 
 验证目标（对应 docs/30-spec/architecture-reorg.v1.0.md §8 + 任务表 P0）：
-- capabilities 可导入、12 条能力可解析、CLI schema 可由其生成、能力矩阵可派生；
+- capabilities 可导入、16 条能力（12 + V2 新增 4）可解析、CLI schema 可由其生成、能力矩阵可派生；
 - config 配置解析优先级正确（env > settings > default）。
 """
 
@@ -24,9 +24,10 @@ def test_import_ok():
     assert cap is not None
 
 
-def test_capability_count_is_12():
+def test_capability_count_is_16():
+    # 12 条原有 + V2 Web 能力补齐 4 条（resume_studio / profile_eval / apply_gate / target_roles）
     caps = cap.list_capabilities()
-    assert len(caps) == 12
+    assert len(caps) == 16
 
 
 def test_capability_keys_unique():
@@ -42,7 +43,7 @@ def test_dead_link_capabilities_flagged():
 
 def test_capability_matrix_derivable():
     matrix = cap.generate_capability_matrix()
-    assert len(matrix) == 12
+    assert len(matrix) == 16
     assert all({"domain", "key", "title", "surfaces", "requires_browser"} <= set(row) for row in matrix)
 
 

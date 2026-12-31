@@ -19,7 +19,10 @@ from core.config import get_version
 from web import deps
 from web.deps import chat_monitor_loop, set_monitor_task
 from web.routers import analyze, apply, capabilities, chat, jobs, system
+from web.routers import profiles as profiles_router
+from web.routers import resumes as resumes_router
 from web.routers import settings as settings_router
+from web.routers import targets as targets_router
 
 
 def create_app() -> FastAPI:
@@ -58,6 +61,10 @@ def create_app() -> FastAPI:
     app.include_router(settings_router.router)
     app.include_router(system.router)
     app.include_router(capabilities.router)
+    # V2：简历资产 / 目标岗位 / 画像快照
+    app.include_router(resumes_router.router)
+    app.include_router(targets_router.router)
+    app.include_router(profiles_router.router)
 
     # ── 启动钩子（清理 junk + 启动监控）──
     @app.on_event("startup")
@@ -90,6 +97,16 @@ def create_app() -> FastAPI:
             pass
         if deps.automation is not None and deps.automation.page is not None:
             set_monitor_task(asyncio.create_task(chat_monitor_loop()))
+        # V2 进程内轻量调度器：定时采集 + 周期评估（只对显式启用的目标生效，无到期目标时为空转）
+        from web import scheduler as scheduler_mod
+
+        app.state.scheduler_task = asyncio.create_task(scheduler_mod.scheduler_loop())
+
+    @app.on_event("shutdown")
+    async def on_shutdown():
+        task = getattr(app.state, "scheduler_task", None)
+        if task is not None and not task.done():
+            task.cancel()
 
     return app
 

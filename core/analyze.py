@@ -113,6 +113,18 @@ def parse_skills2(text: str) -> dict:
     return r
 
 
+def _job_keywords(job: dict) -> list:
+    raw = job.get("jd_keywords")
+    if not raw:
+        return []
+    from core.jd_text import parse_keywords
+
+    try:
+        return parse_keywords(raw)
+    except (TypeError, ValueError):
+        return []
+
+
 # ── 噪音过滤与结构化解析 ──────────────────────────────
 
 # 默认标题黑名单: 明显与求职方向无关的岗位(可通过 settings.noise_filter_keywords 追加)
@@ -595,7 +607,7 @@ def split_jobs(jobs_all, kws, kw_scope=None, direction=None):
     return jobs, weak_jobs, noise_jobs, dir_weak_jobs
 
 
-def analyze_market(limit, kws=None, tech_only=True, since_minutes=None, search_kws=None, direction=None):
+def analyze_market(limit, kws=None, tech_only=True, since_minutes=None, search_kws=None, direction=None, city=None):
     """市场模式：不比对简历。相关性过滤 + 方向过滤 + 噪音过滤 + 可选软件向过滤 + JD技能词频 + 薪资/经验/学历统计。
 
     tech_only=True → 在相关性过滤后, 进一步用 is_tech_job 排除非软件/互联网岗位,
@@ -603,11 +615,18 @@ def analyze_market(limit, kws=None, tech_only=True, since_minutes=None, search_k
     since_minutes  → 只取最近 N 分钟入库(配合 --only-new)。
     search_kws     → 只分析入库 search_kw 在该集合内的岗位(单 kw 报告隔离); None=全部。
     direction       → 报告方向(如 "AI项目经理"), 用于选 KW_FILTER_RULES; None=不做方向过滤。
+    city            → 只统计城市字段包含该值的岗位(空/「全国」不过滤); 过滤后无样本时抛错。
     """
     from collections import Counter
     jobs_all = fetch_jobs_with_jd(limit, since_minutes=since_minutes, search_kws=search_kws)
     if not jobs_all:
         raise RuntimeError("库中没有含JD全文的岗位, 请先采集(--keywords ...)")
+    city_kw = (city or "").strip()
+    if city_kw and city_kw != "全国":
+        city_jobs = [j for j in jobs_all if city_kw in (j.get("city") or "")]
+        if not city_jobs:
+            raise RuntimeError(f"库中没有{city_kw}地区含JD全文的岗位, 请先采集该城市岗位")
+        jobs_all = city_jobs
     kws = kws or ["项目经理"]
     jobs, weak_jobs, noise_jobs, dir_weak_jobs = split_jobs(
         jobs_all, kws, kw_scope=search_kws, direction=direction
@@ -632,6 +651,13 @@ def analyze_market(limit, kws=None, tech_only=True, since_minutes=None, search_k
             for s in ss:
                 found.add(s.lower())
                 cats.setdefault(s.lower(), cat)
+        # 平台技能标签并入词频：正文没写但标签写了的技能也能被统计到
+        for kw in _job_keywords(job):
+            k = str(kw).strip().lower()
+            if not k or k in found:
+                continue
+            found.add(k)
+            cats.setdefault(k, "招聘标签")
         for s in found:
             freq[s] += 1
     print(
